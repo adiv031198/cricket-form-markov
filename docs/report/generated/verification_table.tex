@@ -1,0 +1,32 @@
+\begin{table}[H]\centering\small
+\caption{Verification table. Every number is produced by \texttt{small\_example.py}, \texttt{check\_simulation.py} or \texttt{run\_real.py}.}
+\label{tab:verification}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lllrc}
+\toprule
+Data & Quantity & Compared with & Difference & Pass? \\
+\midrule
+Small example & $\pi$ (Gaussian elim.) & $\pi\hat P=\pi$ in exact fractions & 0 & \checkmark \\
+Small example & $\pi$ (power iteration) & exact fractions & max $|\cdot| = 1.1\times 10^{-14}$ & \checkmark \\
+Small example & $N=(I-Q)^{-1}$ & $(I-Q)N=I$ in exact fractions & 0 & \checkmark \\
+Small example & $N$ & \texttt{numpy.linalg.inv} & max $|\cdot| = 8.9\times 10^{-16}$ & \checkmark \\
+Simulation ($T=20{,}000$) & $\hat P$ & true $P$ & max $|\cdot|/\mathrm{se} = 1.69$ & \checkmark \\
+Simulation ($T=20{,}000$) & $\pi$ from $\hat P$ & \texttt{numpy.linalg.eig} & max $|\cdot| = 1.1\times 10^{-16}$ & \checkmark \\
+Simulation ($T=20{,}000$) & $\hat P^3$ & \texttt{numpy.linalg.matrix\_power} & max $|\cdot| = 5.6\times 10^{-17}$ & \checkmark \\
+Simulation & $P^3$ & fraction of simulated paths & max $|\cdot| = 0.01$ & \checkmark \\
+Simulation ($T=50$ to $20{,}000$) & log--log slope of $\|\hat P-P\|_F$ & $-1/2$ & slope $= -0.49$ & \checkmark \\
+Simulation (absorbing) & $\hat N=(I-\hat Q)^{-1}$ & \texttt{numpy.linalg.inv} & 0 & \checkmark \\
+Simulation (absorbing) & $t=N\mathbf 1$ & simulated mean time & max $|\cdot|/\mathrm{se} = 0.75$ & \checkmark \\
+Simulation (control) & Markov test & $\chi^2_{12}$ (should not reject) & $p=0.93$ & \checkmark \\
+Stress test (2nd order) & Markov test & $\chi^2_{12}$ (should reject) & $p < 10^{-300}$ & \checkmark \\
+Real data, Chain I & $\pi$ & \texttt{numpy.linalg.eig} & max $|\cdot| = 2.2\times 10^{-16}$ & \checkmark \\
+Real data, Chain I & $\pi$ linear system & \texttt{numpy.linalg.solve} & max $|\cdot| = 5.6\times 10^{-17}$ & \checkmark \\
+Real data, Chain I & $\hat P^5$ & \texttt{numpy.linalg.matrix\_power} & 0 & \checkmark \\
+Real data, Chain I & $N=(I-Q)^{-1}$ & \texttt{numpy.linalg.inv} & max $|\cdot| = 8.9\times 10^{-16}$ & \checkmark \\
+Real data, Chain II & $\pi$ & \texttt{numpy.linalg.eig} & max $|\cdot| = 1.7\times 10^{-16}$ & \checkmark \\
+Real data, Chain II & $\pi$ linear system & \texttt{numpy.linalg.solve} & max $|\cdot| = 6.2\times 10^{-17}$ & \checkmark \\
+Real data, Chain II & $\hat P^5$ & \texttt{numpy.linalg.matrix\_power} & 0 & \checkmark \\
+Real data, Chain II & $N=(I-Q)^{-1}$ & \texttt{numpy.linalg.inv} & max $|\cdot| = 4.4\times 10^{-15}$ & \checkmark \\
+\bottomrule
+\end{tabular}}
+\end{table}

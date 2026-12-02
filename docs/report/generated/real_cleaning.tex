@@ -1,0 +1,26 @@
+\begin{table}[H]\centering\small
+\caption{Every cleaning and selection step, as counted by \texttt{run\_real.py}.}
+\label{tab:cleaning}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lr}
+\toprule
+Cleaning step & Count \\
+\midrule
+Matches in the archive & 1{,}243 \\
+Super-over innings excluded & 34 \\
+Player appearances (rows of the appearances table) & 27{,}909 \\
+Appearances without an innings (did not bat) & 8{,}798 \\
+Innings in batting positions 1--4 & 9{,}815 \\
+Pool: batters with $\ge 40$ such innings & 74 \\
+Innings of the pool batters (innings level) & 7{,}112 \\
+\quad followed by a drop (absorbed in D) & 362 \\
+\quad team's last match of the season (censored) & 453 \\
+\quad next match played but no top-4 innings (sequence break) & 580 \\
+Innings-level sequences (chains) & 1{,}395 \\
+Ball-level sequences (one per innings) & 7{,}112 \\
+\quad balls faced (wides excluded, no-balls kept) & 143{,}951 \\
+\quad ended by a dismissal (absorbed in Out) & 6{,}378 \\
+\quad not out or retired hurt (censored) & 734 \\
+\bottomrule
+\end{tabular}}
+\end{table}

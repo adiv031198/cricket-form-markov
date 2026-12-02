@@ -1,0 +1,20 @@
+\begin{table}[H]\centering\small
+\caption{Control for the Markov test: second-order estimates on the simulated (Markov) chain. Within each block the three rows agree up to sampling noise, as they should.}
+\label{tab:sim3second}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+ &  & $\Pr(X_{t+1}=0\mid\cdot)$ & $\Pr(X_{t+1}=1\mid\cdot)$ & $\Pr(X_{t+1}=2\mid\cdot)$ \\
+\midrule
+$X_t=0$ & $X_{t-1}=0$ & 0.593 & 0.304 & 0.103 \\
+ & $X_{t-1}=1$ & 0.595 & 0.305 & 0.100 \\
+ & $X_{t-1}=2$ & 0.597 & 0.300 & 0.103 \\
+$X_t=1$ & $X_{t-1}=0$ & 0.186 & 0.499 & 0.314 \\
+ & $X_{t-1}=1$ & 0.200 & 0.499 & 0.301 \\
+ & $X_{t-1}=2$ & 0.199 & 0.492 & 0.309 \\
+$X_t=2$ & $X_{t-1}=0$ & 0.117 & 0.391 & 0.492 \\
+ & $X_{t-1}=1$ & 0.110 & 0.406 & 0.484 \\
+ & $X_{t-1}=2$ & 0.101 & 0.395 & 0.504 \\
+\bottomrule
+\end{tabular}}
+\end{table}

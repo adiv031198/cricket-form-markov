@@ -1,0 +1,503 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,float,graphicx,array}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small}
+
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\why}[1]{\quad\parbox[t]{0.24\linewidth}{\raggedright\footnotesize\color{NavyBlue}[#1]}}
+\newcommand{\whyin}[1]{\ifmmode\text{\footnotesize\color{NavyBlue}[#1]}\else{\footnotesize\color{NavyBlue}[#1]}\fi}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\R}{\mathbb R}
+
+% every number below is written by src/run_all.py
+\InputIfFileExists{generated/data_numbers.tex}{}{}
+\InputIfFileExists{generated/it2_sim_numbers.tex}{}{}
+\InputIfFileExists{generated/small_numbers.tex}{}{}
+\InputIfFileExists{generated/sim3_numbers.tex}{}{}
+\InputIfFileExists{generated/real_numbers.tex}{}{}
+\InputIfFileExists{generated/final_numbers.tex}{}{}
+
+\title{\textbf{Howzat? Testing Cricket Batting Form with Markov Chains}\\[6pt]
+\large DS 5020 Linear Algebra and Probability for Data Science --- Final Technical Report}
+\author{Team 1: Aditya Vishwanath \and Adithya Anand \and Manavkrishna Manoj}
+\date{Northeastern University, Fall 2026 \quad$\cdot$\quad Instructor: Dr.\ Fatema Nafa \quad$\cdot$\quad December 4, 2026\\[4pt]
+\small Code: \url{https://github.com/adiv031198/cricket-form-markov}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Cricket commentators say a batter is ``in form'' after a few good scores, the cricket version of the hot hand.
+We test this claim on all \nMatches{} Indian Premier League (IPL) matches from 2008 to 2026. A top-order batter's
+innings are modelled as a Markov chain with three form states (Fail, Start, Big) and an absorbing state for being
+dropped from the team, and every step (maximum-likelihood estimation, matrix powers, the steady state and the
+fundamental matrix) is implemented from scratch and checked against NumPy to $10^{-15}$. We find no evidence of
+form: the chance of a Big score next is \fBigF, \fBigS{} and \fBigB{} after a Fail, a Start and a Big score
+($\chi^2$ test of equal rows, $p=\fChiP$), and when each batter is compared with himself the gap is slightly
+\emph{negative} (within-batter permutation test, $p=\fPermP$). Selectors, however, act on form: a batter is dropped
+after \fDropF{} of Fails but only \fDropB{} of Big scores, \fDropRatio{} times as often ($z=\fDropZ$). On held-out
+seasons (2022--2026) the Markov chain predicts the next innings no better than a model that ignores the last one,
+but predicts drops better. Both conclusions hold under every setting in a sensitivity analysis.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+
+\subsection{Problem and motivation}
+Cricket is a bat-and-ball team sport. A \emph{batter} scores \emph{runs}; his turn at bat is an \emph{innings}, which
+ends when he is \emph{out}. Before each match a team picks 11 players, and a player who played the previous match
+but is not picked has been \emph{dropped}. The IPL is a professional league in India using the short T20 format,
+in which each team bats for at most 20 overs (120 balls).
+
+A batter who has scored well recently is said to be \emph{in form}, and form is used to justify selection
+decisions in IPL team sheets every week. The same belief in basketball, the \emph{hot hand}, is one of the
+best-known questions in the statistics of sport \citep{gilovich1985hot,miller2018surprised}. If form exists, a
+batter's next innings should depend on his last one; if it does not, his results behave like independent draws
+from his own ability, and selectors who react to a run of low scores are reacting to noise. Coaches, selectors and
+fantasy-sports players would all use the answer.
+
+The question we answer is: \textbf{does a top-order IPL batter's last innings change the distribution of his next
+innings, and do selection decisions behave as if it does?}
+
+\subsection{Research questions}\label{sec:rq}
+\begin{description}[leftmargin=1.5em]
+  \item[RQ1 (form).] Do the rows of the estimated transition matrix differ? We test $H_0$: $\Pr(X_{t+1}=j\mid X_t=i)$
+  is the same for every current state $i$, with a pooled chi-squared test and with a within-batter permutation
+  test of the form gap $\Pr(B\mid B)-\Pr(B\mid F)$. Answered in Section~\ref{sec:rq1}.
+  \item[RQ2 (selection).] Does the probability of being dropped, $\Pr(D\mid i)$, depend on the state of the last
+  innings, and by how much? Answered in Section~\ref{sec:rq2}.
+  \item[RQ3 (prediction).] On seasons not used for fitting (2022--2026), does the Markov chain predict the next
+  innings and the next drop better than baselines that ignore the last innings? Measured by log-loss and Brier
+  score. Answered in Section~\ref{sec:rq3}.
+\end{description}
+
+\subsection{Contributions}
+We build two Markov chains from ball-by-ball data: Chain~I at the innings level (our main model) and Chain~II at
+the ball level (the version in the course handout). We derive every result we use (Appendix~\ref{app:derivations}),
+implement every step from scratch, verify it in exact fractions, on simulated data with a known answer and against
+NumPy, check each modelling assumption, and answer RQ1--RQ3 with a permutation test, an out-of-sample comparison with
+three baselines and a sensitivity analysis.
+
+% =============================================================================
+\section{Background and related work}\label{sec:background}
+
+\paragraph{The hot hand.} \citet{gilovich1985hot} found no evidence that basketball players' hits cluster beyond
+chance and called the belief a cognitive illusion. \citet{miller2018surprised} later showed that the conditional
+proportion used in such studies is biased downwards in finite sequences, which reopened the question. Our test
+avoids this bias by comparing each batter's observed gap with the gap produced by shuffling his own sequence, so any
+finite-sample bias appears in both.
+
+\paragraph{Form in cricket.} \citet{durbach2007common} studied the common perception of runs of good and bad scores
+in cricket as a random sequence. \citet{bracewell2009parametric} built control charts to monitor a batter's form
+against his own scoring distribution, and \citet{stevenson2017bayesian} modelled how a batter's ability changes during
+an innings with Bayesian survival analysis. At the team level, \citet{ribeiro2012anomalous} found long-range
+correlations in how a team's score grows during an innings, which is consistent with our ball-level finding that one
+ball depends on more than the previous ball.
+
+\paragraph{Markov chains.} Maximum-likelihood estimation of a transition matrix and chi-squared tests of its order and
+homogeneity go back to \citet{anderson1957statistical}; absorbing chains and the fundamental matrix are from
+\citet{kemeny1960finite}; we follow the linear-algebra treatment of \citet{strang2016introduction} and the probability
+treatment of \citet{norris1997markov}. Permutation tests \citep{good2005permutation} and proper scoring rules for
+probabilistic prediction \citep{gneiting2007strictly} complete our toolkit.
+
+\paragraph{Where this project fits.} Previous cricket work studies one batter's scores against his own distribution or
+a team's scoring within an innings. We model the sequence of innings directly as a Markov chain, add selection as an
+absorbing state, and so separate two questions that are usually mixed together: whether form exists, and whether
+selectors believe it does.
+
+% =============================================================================
+\section{Data}\label{sec:data}
+
+\paragraph{Source.} Cricsheet \citep{cricsheet} publishes ball-by-ball records of cricket matches as one JSON file per
+match, under the Open Data Commons Attribution License (ODC-By). We use the IPL archive (\texttt{ipl\_json.zip}) of
+\nMatches{} matches over \nSeasons{} seasons, \firstDate{} to \lastDate{}. \texttt{src/download\_data.py} downloads it;
+\texttt{src/load\_data.py} reads the zip directly, with no manual cleaning.
+
+\paragraph{Tables built from it.} An \emph{appearances table} has \nApps{} rows, one per player per team per match, and
+\nCols{} columns (match, date, season, team, player identifier, whether he batted, batting position, runs, balls).
+The only missing values are batting position, runs and balls for the \nDidNotBat{} appearances in which the player did
+not bat; these are structurally empty, not lost. Our \emph{pool} is the \nPool{} batters with at least 40 innings in
+batting positions 1--4, with \nPoolInnings{} such innings (\nStateF{} F, \nStateS{} S, \nStateB{} B; Figure~\ref{fig:eda}).
+For Chain~II the same innings give \nBalls{} balls faced, and \nBallOut{} of the innings end in a dismissal.
+
+\paragraph{Cleaning decisions.} The season is taken from the match date (Cricsheet labels 2008, 2010 and 2020 as
+``2007/08'', ``2009/10'' and ``2020/21''); batting position is the order in which players reach the crease; super-over
+innings are excluded; from 2023 a team's player list includes its ``Impact Player'' substitute, who counts as selected.
+In Chain~II, wides are not balls faced and are skipped, no-balls are balls faced and keep the batter's runs, and the
+74 five-run balls in the archive are counted with 4. Table~\ref{tab:cleaning} counts every step.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/data_innings.png}
+\caption{Left: runs per top-order innings for the \nPool{} pool batters, with the F/S/B thresholds (dashed). The
+thresholds split innings into three groups of similar size. Right: pool innings per season.}\label{fig:eda}
+\end{figure}
+
+\InputIfFileExists{generated/real_cleaning.tex}{}{}
+
+% =============================================================================
+\section{Methodology}\label{sec:method}
+
+\subsection{Model and notation}
+Let $X_t$ be the state of a batter's $t$-th innings in a run of consecutive matches for his team in one season.
+The transient states are $\mathcal S=\{F,S,B\}$ (Fail 0--9 runs, Start 10--29, Big 30+) and the absorbing state
+$a=D$ means he is not in his team's next match. The chain is \emph{Markov} and \emph{time-homogeneous} if
+\begin{equation}\label{eq:markov}
+\Pr(X_{t+1}=j\mid X_t=i,X_{t-1},\dots,X_0)=\Pr(X_{t+1}=j\mid X_t=i)=P_{ij}.
+\end{equation}
+In canonical form the full matrix is
+\begin{equation}\label{eq:canonical}
+\bar P=\begin{bmatrix}Q&R\\0&1\end{bmatrix},\qquad Q\in\R^{3\times3},\; R\in\R^{3\times1},
+\end{equation}
+and $P\in\R^{3\times3}$, the chain among $F,S,B$ given that the batter is selected, is $Q$ with each row rescaled to
+sum to 1. A sequence ends without absorption (\emph{censoring}) at the end of a season or when the batter plays the
+next match without a top-order innings. Chain~II is the same model with transient states $\{0,1,2,3,4,6\}$ (runs off a
+ball, so $Q\in\R^{6\times6}$), one sequence per innings and the absorbing state Out. Table~\ref{tab:notation}
+lists the notation.
+
+\begin{table}[H]\centering\small
+\caption{Notation. $k=3$ in Chain~I and $k=6$ in Chain~II.}\label{tab:notation}
+\begin{tabular}{>{$}l<{$}l>{$}l<{$}}
+\toprule
+\text{Symbol} & Meaning & \text{Dimension} \\
+\midrule
+n_{ij},\ n_i & observed transitions $i\to j$; transitions out of $i$ & \mathbb N \\
+P,\ \hat P & transition matrix among transient states; its estimate & \R^{k\times k} \\
+\bar P,\ Q,\ R & full matrix in canonical form and its blocks & \R^{(k+1)\times(k+1)},\ \R^{k\times k},\ \R^{k\times1}\\
+\pi & steady state, $\pi P=\pi$, $\sum_i\pi_i=1$ & \R^{1\times k}\\
+N & fundamental matrix $(I-Q)^{-1}$ & \R^{k\times k}\\
+t,\ B & expected steps to absorption $N\one$; absorption probabilities $NR$ & \R^{k},\ \R^{k\times1}\\
+\tau_i & number of steps until absorption from state $i$ (random) & \{1,2,\dots\}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key results}\label{sec:results-math}
+All five results are proved step by step in Appendix~\ref{app:derivations}.
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item \textbf{Estimation} (Proposition~\ref{prop:q2}). Under \eqref{eq:markov} the likelihood of the observed sequences is
+  $\prod_{i,j}P_{ij}^{\,n_{ij}}$; maximising $\ell(P)=\sum_{i,j}n_{ij}\log P_{ij}$ subject to $\sum_jP_{ij}=1$ with one
+  Lagrange multiplier per row gives
+  \begin{equation}\label{eq:mle}\hat P_{ij}=n_{ij}/n_i,\qquad \mathrm{se}(\hat P_{ij})=\sqrt{\hat P_{ij}(1-\hat P_{ij})/n_i}.\end{equation}
+  \item \textbf{$n$-step probabilities} (Proposition~\ref{prop:q3}, Chapman--Kolmogorov): $\Pr(X_{t+n}=j\mid X_t=i)=(P^n)_{ij}$.
+  \item \textbf{Steady state} (Proposition~\ref{prop:q4}). $\pi P=\pi$ is $(P^\top-I)\pi^\top=0$. This system is singular,
+  since $P\one=\one$; for a regular $P$ its null space is one-dimensional (Perron--Frobenius), so replacing one equation
+  by $\one^\top\pi^\top=1$ gives a nonsingular system $A\pi^\top=e_k$.
+  \item \textbf{Absorption} (Proposition~\ref{prop:q5}). If every row of $Q$ sums to less than 1, then $Q^m\to0$ and
+  \begin{equation}\label{eq:fund}N=(I-Q)^{-1}=\sum_{m\ge0}Q^m,\qquad t=N\one,\qquad B=NR,\qquad\operatorname{Var}(\tau)=(2N-I)t-t\circ t.\end{equation}
+  $N_{ij}$ is the expected number of visits to $j$ from $i$, so $t_i$ is the expected number of innings before a drop.
+\end{enumerate}
+
+\subsection{Connection to course concepts}
+The project uses the linear algebra of the course (matrix products and powers, Gaussian elimination with partial
+pivoting, rank and null space in result (iii), eigenvectors for the eigenvalue 1, and the inverse of $I-Q$ as a
+Neumann series in (iv)) and its probability (conditional probability and the Markov property, the law of total
+probability in (ii), maximum likelihood with Lagrange multipliers in (i), standard errors and the central limit
+theorem for intervals, and expectation by linearity in (iv)). A Markov chain fits the question exactly: ``form'' is a
+claim that the next innings depends on the last, which is a statement about the rows of $P$, and selection is a
+statement about the absorbing column $R$.
+
+\subsection{Assumptions}\label{sec:assumptions}
+\begin{table}[H]\centering\small
+\caption{Assumptions, the consequence if one fails, and how we check it (results in Table~\ref{tab:assreal}).}\label{tab:assumptions}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.4\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}}
+\toprule
+Assumption & If it fails & Check \\
+\midrule
+A1 Markov property & The likelihood no longer factors and $\hat P^n$ is not the $n$-step probability. & Second-order chi-squared test. \\
+A2 Time-homogeneous & $\hat P$ averages different matrices. & 2008--16 against 2017--26. \\
+A3 Regular & $\pi$ may not be unique. & All entries of $\hat P^2$ positive. \\
+A4 Enough data per row & Rows undefined or intervals poor. & $\min_in_i$. \\
+A5 Absorption reachable & $I-Q$ may be singular and $t$ infinite. & Row sums of $\hat Q$ below 1. \\
+A6 Same $P$ for every batter & Pooling mixes chains and can create apparent dependence. & Batter $\times$ next-state test; within-batter permutation test. \\
+A7 Non-informative censoring & Counts are biased if censoring depends on the state. & Censoring rate by state. \\
+A8 ``Not selected'' means dropped & D also absorbs rest and injury. & Share of one-match absences; stricter definition. \\
+\bottomrule
+\end{tabular}
+\end{table}
+Every check is first run on simulated data, where the assumption holds by construction and the check must pass
+(Appendix~\ref{app:checks}).
+
+\subsection{Algorithm}\label{sec:algorithm}
+Algorithm~\ref{alg:main} is implemented in \texttt{src/methods.py}, one function per numbered step, using only NumPy
+arrays and matrix products; the same functions run on exact \texttt{Fraction} objects for the worked example.
+With $k\le6$ every matrix step costs under $10^3$ floating-point operations; reading the data, $O(L)$ for $L$
+transitions, dominates.
+
+\begin{algorithm}[H]
+\caption{Markov chain analysis of batting sequences}\label{alg:main}
+\begin{algorithmic}[1]
+\Require sequences of states $x^{(1)},\dots,x^{(M)}$ ($k$ transient states, absorbing state $k+1$); seed
+\State $n\gets0\in\mathbb N^{k\times(k+1)}$; for each sequence and each $t$: $n_{x_t,x_{t+1}}\mathrel{+}=1$ \Comment{never across sequences}
+\State $\hat{\bar P}_{ij}\gets n_{ij}/n_i$; \ $\mathrm{se}_{ij}\gets\sqrt{\hat P_{ij}(1-\hat P_{ij})/n_i}$ \Comment{Eq.~\eqref{eq:mle}}
+\State $\hat P^n$ by repeated squaring: $\hat P^{2m}=(\hat P^m)^2$, $\hat P^{2m+1}=\hat P\hat P^{2m}$
+\State $A\gets$ rows $1..k-1$ of $\hat P^\top-I$ with last row $\one^\top$; solve $A\pi^\top=e_k$ by Gaussian elimination with partial pivoting
+\State $\hat Q,\hat R\gets$ blocks of $\hat{\bar P}$; solve $(I-\hat Q)N=I$ column by column \Comment{Eq.~\eqref{eq:fund}}
+\State $t\gets N\one$, \ $B\gets N\hat R$, \ $\operatorname{Var}(\tau)\gets(2N-I)t-t\circ t$
+\State assumption checks A1--A8 (chi-squared statistics from second-order, split and per-batter counts)
+\State \textbf{RQ1}: $g\gets\Pr(B\mid B)-\Pr(B\mid F)$; 1{,}000 times shuffle each batter's next states and recompute $g$; $p$-value
+\State \textbf{RQ3}: fit on 2008--21 with add-one smoothing; score 2022--26 by log-loss and Brier score against baselines
+\Ensure $\hat P$, $\pi$, $N$, $t$, test statistics, out-of-sample scores, sensitivity table
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Implementation details and parameters}
+All parameters are set in \texttt{src/config.py}; Table~\ref{tab:params} lists them with how they were chosen.
+
+\begin{table}[H]\centering\small
+\caption{Parameters and how they were chosen.}\label{tab:params}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}}
+\toprule
+Parameter & Value & Why \\
+\midrule
+State thresholds (runs) & F 0--9, S 10--29, B 30+ & Three groups of similar size in T20, where fifties are rare; varied in Section~\ref{sec:sensitivity}. \\
+Top order & positions 1--4 & These batters bat in almost every match, so few sequence breaks; varied 3--5. \\
+Pool & $\ge 40$ innings & About 13 transitions per row per batter at minimum; varied 20--60. \\
+Absorbing state D & not in the next match & Observable from team sheets; a stricter version (absent two or more matches) in RQ2. \\
+Seed & \texttt{default\_rng(0)} & Course rule; every member gets the same numbers. \\
+Permutations & 1{,}000 (300 in the sensitivity runs) & The Monte Carlo error of a $p$-value near 0.03 is about 0.005. \\
+Train / test & 2008--21 / 2022--26 & A time split, so nothing from the test seasons is used in fitting; the pool is chosen from training seasons only. \\
+Smoothing & add-one (Laplace) & Prevents $\log 0$ for a transition unseen in training. \\
+Per-batter prior & 20 pseudo-counts & Shrinks short records towards the pooled distribution. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Numerical stability.} Gaussian elimination uses partial pivoting and raises an error on a zero pivot
+rather than dividing by zero; an empty row of counts raises an error rather than producing \texttt{NaN}; predictive
+probabilities are smoothed so log-loss is always finite; $N$ exists because every row of $\hat Q$ sums to less than 1
+(A5); and $|\lambda_2|=\innLamTwo$, so $\hat P^n$ converges in two or three steps.
+
+\subsection{Validation of the implementation}\label{sec:validation}
+We check the code three ways (full results in Appendix~\ref{app:checks}).
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{A hand-worked example} in exact fractions (Appendix~\ref{app:example}): 15 innings give
+  $\hat P$ with rows summing to exactly 1 and $\pi=(\exPiF,\exPiS,\exPiB)$, and a small absorbing chain gives
+  $t=(\exTL,\exTH)$; substituting back gives $\pi\hat P=\pi$ and $(I-Q)N=I$ exactly.
+  \item \textbf{A simulation with a known answer}: from the handout's $P$ with $T=20{,}000$ steps, every $\hat P_{ij}$ is
+  within \simThreeZ{} standard errors of the truth, the error falls as $T^{\simSlopeP}$ (theory: $T^{-1/2}$;
+  Figure~\ref{fig:simerr}), and the Markov test stays quiet on a Markov chain ($p=\ctrlP$) but detects a chain that
+  remembers two steps ($p\stressP$).
+  \item \textbf{Agreement with NumPy} on the real data: $\pi$ against \texttt{numpy.linalg.eig} to \innPiEigErr, and
+  $N$ against \texttt{numpy.linalg.inv} to \innNErr. All 21 rows of the verification table (Table~\ref{tab:verification}) pass.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.58\linewidth]{figures/sim_error_vs_T.png}
+\caption{Simulation check: mean error of $\hat P$ and $\hat\pi$ against the path length $T$ (20 paths per length,
+log--log axes). Both follow the $T^{-1/2}$ rate of a standard error (dashed).}\label{fig:simerr}
+\end{figure}
+
+% =============================================================================
+\section{Results}\label{sec:results}
+
+\subsection{The estimated chain}
+Table~\ref{tab:realinnP} and Figure~\ref{fig:matrices} give the estimated transition matrices. The steady state of
+Chain~I is $\pi=(\innPiF,\innPiS,\innPiB)$, close to the raw shares of innings $(\innEmpF,\innEmpS,\innEmpB)$, and the
+expected number of innings before a drop is $t=(\innTF,\innTS,\innTB)$ from F, S and B.
+
+\InputIfFileExists{generated/real_inn_P.tex}{}{}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/real_transition_matrices.png}
+\caption{Estimated transition matrices including the absorbing state: Chain~I (left) and Chain~II (right).}\label{fig:matrices}
+\end{figure}
+
+\subsection{RQ1: is there form?}\label{sec:rq1}
+The three rows of $\hat P$ are almost the same (Table~\ref{tab:rq1}): the chance of a Big score next is \fBigF,
+\fBigS{} and \fBigB{} after F, S and B, with overlapping 95\% intervals of about $\pm0.02$. The chi-squared test of
+equal rows gives $X^2=\fChi$, df $=\fChiDf$, $p=\fChiP$, and the second-order test of the Markov property gives
+$p=\innMarkovP$, so one innings of memory is enough and the last innings carries almost no information.
+
+\begin{table}[H]\centering\small
+\caption{RQ1: probability that the next innings is Big, by the state of the last one (95\% intervals).}\label{tab:rq1}
+\begin{tabular}{lccc}
+\toprule
+Last innings & Fail & Start & Big \\
+\midrule
+$\Pr(B\text{ next})$ & $\fBigF\pm\fBigCIF$ & $\fBigS\pm\fBigCIS$ & $\fBigB\pm\fBigCIB$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pooling could hide or create form (A6), because better batters score more Big innings \emph{and} more Big-after-Big.
+The within-batter permutation test removes this: shuffling each batter's next states among his own transitions keeps
+his talent and destroys the order. Under \fNPerm{} shuffles the form gap has mean \fNullMean{} (95\% range \fNullLo{} to
+\fNullHi), which is the gap that talent differences alone produce. The observed gap is \fGap, below that baseline
+(two-sided $p=\fPermP$, Figure~\ref{fig:perm}). For the ten batters with the most innings, all \fBattersCrossZero{}
+intervals include zero (Figure~\ref{fig:batters}).
+
+\textbf{Answer to RQ1:} there is no evidence of form. If anything, a batter's Big score is followed by slightly fewer
+Big scores than his own average predicts.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.66\linewidth]{figures/final_permutation.png}
+\caption{Within-batter permutation test of form: the form gap under \fNPerm{} shuffles (grey) and in the real order (red).}\label{fig:perm}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.66\linewidth]{figures/final_batters.png}
+\caption{Form gap with 95\% intervals for the ten batters with the most innings (innings in brackets).}\label{fig:batters}
+\end{figure}
+
+\subsection{RQ2: do selectors act on form?}\label{sec:rq2}
+Yes, strongly (Figure~\ref{fig:selection}). The chance of being dropped is $\fDropF\pm\fDropCIF$ after a Fail,
+$\fDropS\pm\fDropCIS$ after a Start and $\fDropB\pm\fDropCIB$ after a Big score: \fDropRatio{} times higher after a Fail
+than after a Big score (two-proportion $z=\fDropZ$). \fOneMatch{} of absences last only one match, which suggests rest
+or injury (A8); counting only longer absences gives \fStrictF{} against \fStrictB, \fStrictRatio{} times, so the
+result does not come from them. Selection also acts through the batting order: after a Fail or a Start the batter is
+moved out of the top four, or does not bat, in the next match \fDemoteF{} and \fDemoteS{} of the time, against
+\fDemoteB{} after a Big score, while the season-end rate is similar in every state (\fSeasonEndF, \fSeasonEndS,
+\fSeasonEndB).
+
+\textbf{Answer to RQ2:} selection responds to form even though the next innings does not.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{figures/final_selection.png}
+\caption{RQ2. Left: probability of being dropped from the next match, with 95\% intervals; dashed outlines count only
+absences of two or more matches. Right: share of innings followed by a move out of the top four (filled) or by the
+end of the season (outlined).}\label{fig:selection}
+\end{figure}
+
+\subsection{RQ3: prediction on unseen seasons}\label{sec:rq3}
+We fit on 2008--2021 and score 2022--2026 (batters in the training pool only) against three baselines: a
+\emph{uniform} guess, an \emph{independent} model with one next-state distribution for every current state (``no
+form''), and a \emph{per-batter} model with each batter's own distribution (``talent'', shrunk to the pooled
+distribution). Tables~\ref{tab:oosA} and \ref{tab:oosB} and Figure~\ref{fig:oos} give the log-loss (cross-entropy,
+in nats) and the Brier score.
+
+\InputIfFileExists{generated/final_oos_A.tex}{}{}
+\InputIfFileExists{generated/final_oos_B.tex}{}{}
+
+For the next innings (task A, \fOosNA{} test transitions) the Markov chain's log-loss (\fLLAMarkov) equals the no-form
+baseline's (\fLLAIndep): knowing the last innings adds nothing (gain $\fGainA\pm\fGainACI$). The per-batter model has the
+lowest log-loss, although its gain is within the noise of this test set, so who the batter is may matter while how he did
+last time does not. For drops (task B, \fOosNB{} transitions) the
+Markov chain is the best model (\fLLBMarkov{} against \fLLBIndep, gain $\fGainB\pm\fGainBCI$).
+
+\textbf{Answer to RQ3:} out of sample, the last innings helps predict selection but not performance.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{figures/final_oos.png}
+\caption{RQ3: reduction in held-out log-loss against the independent (no-form) model, with 95\% intervals. Positive is better.}\label{fig:oos}
+\end{figure}
+
+\subsection{Chain II: ball by ball}
+At the ball level the fundamental matrix gives about \ballTZero{} balls before dismissal from any state
+(Table~\ref{tab:realballsum}), and the probability of a dismissal on the next ball ranges only from \ballOutMin{} to
+\ballOutMax{} across states. Unlike Chain~I, Chain~II fails the Markov test ($X^2=\ballMarkovX$, df $=\ballMarkovDf$,
+$p=\ballMarkovP$) and time homogeneity: batters accelerate late in an innings, so outcomes cluster, and scoring rates
+have risen over the seasons. Its estimates are averages over phases of the innings and eras.
+
+\InputIfFileExists{generated/real_ball_summary.tex}{}{}
+
+\subsection{Sensitivity analysis}\label{sec:sensitivity}
+We change one setting at a time: the run thresholds, the pool's minimum innings and the top-order cutoff
+(Table~\ref{tab:sensitivity}, Figure~\ref{fig:sens}). In all \fSensN{} settings the form gap is below its no-form
+baseline (by \fSensExcessMax{} to \fSensExcessMin), so no setting shows form, and the drop ratio stays between
+\fSensRatioMin{} and \fSensRatioMax. Both answers are robust to the choices we made. (The main setting's permutation
+$p$-value differs from Section~\ref{sec:rq1} because the sensitivity runs use 300 shuffles and different random draws.)
+
+\InputIfFileExists{generated/final_sensitivity.tex}{}{}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.86\linewidth]{figures/final_sensitivity.png}
+\caption{Sensitivity analysis. Left: observed form gap minus its within-batter no-form baseline (0 = no form).
+Right: $\Pr(D\mid F)/\Pr(D\mid B)$. Red: our main setting.}\label{fig:sens}
+\end{figure}
+
+\subsection{Limitations}\label{sec:limitations}
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{What D measures (A8).} Team sheets do not say why a player is left out, so D includes injuries and rest.
+  The stricter definition removes one-match absences but cannot remove longer injuries.
+  \item \textbf{Informative censoring (A7).} Moves out of the top four depend on form and end a sequence without a
+  drop, so $\Pr(D\mid i)$ understates the full selection response.
+  \item \textbf{Pooling (A6).} Batters differ, so the pooled $\hat P$ is an average; the within-batter test and the
+  per-batter model address this for RQ1 and RQ3, but individual records (140--250 innings) are too short for precise
+  individual chains.
+  \item \textbf{Ball level (A1, A2).} Chain~II's Markov and homogeneity assumptions fail, so its numbers are averages.
+  \item \textbf{Scope.} One league and the T20 format only; form may behave differently over the longer Test format.
+  The out-of-sample test set is small (about 1{,}000 transitions), so small differences in task A cannot be ruled out.
+\end{itemize}
+
+% =============================================================================
+\section{Conclusions and future work}\label{sec:conclusions}
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{No form.} The next innings is Big with probability \fBigB--\fBigF{} whatever the last one was
+  ($p=\fChiP$), and against each batter's own average the gap is slightly negative ($p=\fPermP$).
+  \item \textbf{Selectors act on form anyway.} A Fail makes a drop \fDropRatio{} times as likely as a Big score
+  (\fStrictRatio{} times for longer absences) and a move out of the top four about twice as likely.
+  \item \textbf{Prediction agrees.} On 2022--2026 the chain predicts drops better than every baseline but the next
+  innings no better than ignoring the last one; a batter's own average does at least as well.
+  \item \textbf{The math held up.} Every from-scratch result matches exact fractions, the known simulation truth and
+  NumPy; the innings-level chain passes its Markov test, and the ball-level chain does not.
+\end{enumerate}
+In short: \emph{the batter forgets; the selector doesn't.}
+
+\paragraph{Future work, tied to the limitations.} (1) Treat a move out of the top four as a second absorbing state, so
+$B=NR$ gives the probability of each kind of exit and A7 no longer biases $\Pr(D\mid i)$. (2) Link squad announcements
+or injury reports to separate dropped from injured (A8). (3) Fit a hierarchical model with one $P$ per batter shrunk to
+a pooled $P$ (A6). (4) Add the over number to the ball-level state, which should restore the Markov property (A1).
+(5) Repeat the analysis for Test cricket, where innings are longer and form, if it exists, has more time to show.
+
+% =============================================================================
+\section*{Team contributions}
+\addcontentsline{toc}{section}{Team contributions}
+\begin{description}[style=nextline,leftmargin=1.5em]
+  \item[Aditya Vishwanath] Data pipeline (\texttt{load\_data.py}, \texttt{download\_data.py}), real-data analysis
+  (\texttt{run\_real.py}), assumption checks A6--A8, results and interpretation, GitHub repository.
+  \item[Adithya Anand] Derivations Q1--Q5 and their proofs, hand-worked example (\texttt{small\_example.py}),
+  simulation design (\texttt{simulate.py}), Iteration 2 report, report writing.
+  \item[Manavkrishna Manoj] From-scratch methods (\texttt{methods.py}), simulation and stress tests
+  (\texttt{check\_simulation.py}), verification table, final analysis (\texttt{analysis.py}), unit tests.
+\end{description}
+All three members checked each other's derivations and code (each section had an owner and a checker) and reviewed
+the final report.
+
+% =============================================================================
+\begin{thebibliography}{99}\small\sloppy
+\bibitem[Anderson and Goodman(1957)]{anderson1957statistical} T.~W. Anderson and L.~A. Goodman. Statistical inference about Markov chains. \emph{The Annals of Mathematical Statistics}, 28(1):89--110, 1957.
+\bibitem[Bracewell and Ruggiero(2009)]{bracewell2009parametric} P.~J. Bracewell and K.~Ruggiero. A parametric control chart for monitoring individual batting performances in cricket. \emph{Journal of Quantitative Analysis in Sports}, 5(3), 2009.
+\bibitem[Cricsheet(2026)]{cricsheet} Cricsheet. Ball-by-ball data for cricket matches: Indian Premier League (JSON). \url{https://cricsheet.org/downloads/}, accessed 2026. Open Data Commons Attribution License.
+\bibitem[Durbach and Thiart(2007)]{durbach2007common} I.~N. Durbach and J.~Thiart. On a common perception of a random sequence in cricket. \emph{South African Statistical Journal}, 41:157--183, 2007.
+\bibitem[Gilovich et~al.(1985)]{gilovich1985hot} T.~Gilovich, R.~Vallone and A.~Tversky. The hot hand in basketball: on the misperception of random sequences. \emph{Cognitive Psychology}, 17(3):295--314, 1985.
+\bibitem[Gneiting and Raftery(2007)]{gneiting2007strictly} T.~Gneiting and A.~E. Raftery. Strictly proper scoring rules, prediction, and estimation. \emph{Journal of the American Statistical Association}, 102(477):359--378, 2007.
+\bibitem[Good(2005)]{good2005permutation} P.~Good. \emph{Permutation, Parametric and Bootstrap Tests of Hypotheses}. Springer, 3rd edition, 2005.
+\bibitem[Kemeny and Snell(1960)]{kemeny1960finite} J.~G. Kemeny and J.~L. Snell. \emph{Finite Markov Chains}. Van Nostrand, 1960.
+\bibitem[Miller and Sanjurjo(2018)]{miller2018surprised} J.~B. Miller and A.~Sanjurjo. Surprised by the hot hand fallacy? A truth in the law of small numbers. \emph{Econometrica}, 86(6):2019--2047, 2018.
+\bibitem[Norris(1997)]{norris1997markov} J.~R. Norris. \emph{Markov Chains}. Cambridge University Press, 1997.
+\bibitem[Ribeiro et~al.(2012)]{ribeiro2012anomalous} H.~V. Ribeiro et~al. Anomalous diffusion and long-range correlations in the score evolution of the game of cricket. arXiv:1208.1204, 2012.
+\bibitem[Stevenson and Brewer(2017)]{stevenson2017bayesian} O.~G. Stevenson and B.~J. Brewer. Bayesian survival analysis of batsmen in Test cricket. \emph{Journal of Quantitative Analysis in Sports}, 13(1):25--36, 2017.
+\bibitem[Strang(2016)]{strang2016introduction} G.~Strang. \emph{Introduction to Linear Algebra}. Wellesley-Cambridge Press, 5th edition, 2016.
+\end{thebibliography}
+
+% =============================================================================
+\clearpage
+\appendix
+\input{appendix_derivations.tex}
+
+\section{Hand-worked example}\label{app:example}
+A made-up batter plays 15 innings: \texttt{F S B B F S S B F F B S B B F}. \texttt{src/small\_example.py} runs
+Algorithm~\ref{alg:main} on it in exact fractions and prints the same matrices.
+\InputIfFileExists{generated/small_example.tex}{}{}
+
+\section{Assumption checks and verification}\label{app:checks}
+\InputIfFileExists{generated/assumptions_sim.tex}{}{}
+\InputIfFileExists{generated/assumptions_real.tex}{}{}
+\InputIfFileExists{generated/verification_table.tex}{}{}
+
+\end{document}

@@ -1,0 +1,25 @@
+\begin{table}[H]\centering\small
+\caption{Assumption checks on the real data (same functions as on the simulated data).}
+\label{tab:assreal}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.5\linewidth}c}
+\toprule
+Chain & Assumption & Check on the real data & Pass? \\
+\midrule
+Innings & A1 Markov (first order) & $X^2=5.8$, df $=12$, $p=0.924$ & \checkmark \\
+Innings & A2 Time-homogeneous & 2008--16 vs 2017--26: $X^2=10.8$, df $=6$, $p=0.096$ & \checkmark \\
+Innings & A3 Regular & $\min_{ij}(\hat P^2)_{ij} = 0.2775$ & \checkmark \\
+Innings & A4 Enough data per row & $\min_i n_i = 1{,}492$ & \checkmark \\
+Innings & A5 Absorption reachable & $\max_i (\hat Q\mathbf 1)_i = 0.972$ & \checkmark \\
+Innings & A6 Same $P$ for every batter & batters $\times$ next state: $X^2=163$, df $=130$, $p=0.027$ & $\times$ \\
+Innings & A7 Non-informative censoring & censoring rate by state $0.176, 0.164, 0.109$: $X^2=51.9$, df $=2$, $p=5.4\times 10^{-12}$ & $\times$ \\
+Ball & A1 Markov (first order) & $X^2=1187.5$, df $=150$, $p=8.5\times 10^{-161}$ & $\times$ \\
+Ball & A2 Time-homogeneous & 2008--16 vs 2017--26: $X^2=415.4$, df $=30$, $p=2.1\times 10^{-69}$ & $\times$ \\
+Ball & A3 Regular & $\min_{ij}(\hat P^2)_{ij} = 0.0032$ & \checkmark \\
+Ball & A4 Enough data per row & $\min_i n_i = 444$ & \checkmark \\
+Ball & A5 Absorption reachable & $\max_i (\hat Q\mathbf 1)_i = 0.959$ & \checkmark \\
+Ball & A7 Non-informative censoring & censoring rate by state $0.002, 0.006, 0.003, 0.009, 0.007, 0.016$: $X^2=343.6$, df $=5$, $p=4.2\times 10^{-72}$ & $\times$ \\
+Innings & A8 ``Not selected'' means dropped & 31\% of absences last one match; without them $\Pr(D\mid F)=0.078$, $\Pr(D\mid B)=0.015$ (5.1$\times$, $z=8.8$) & \checkmark \\
+\bottomrule
+\end{tabular}}
+\end{table}

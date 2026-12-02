@@ -1,0 +1,14 @@
+\begin{table}[H]\centering\small
+\caption{Absorbing chain: expected steps before absorption from the truth, from the estimated chain (our functions) and from 20{,}000 simulated paths.}
+\label{tab:sim3absorb}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Start & $\Pr(\text{absorbed next})$ & $t$ from true $P$ & $\hat t=\hat N\mathbf 1$ from counts & Simulated mean (95\% CI) \\
+\midrule
+0 & 0.15 & 12.87 & 12.89 & 12.98 $\pm$ 0.34 \\
+1 & 0.05 & 15.40 & 15.41 & 15.46 $\pm$ 0.35 \\
+2 & 0.02 & 16.27 & 16.28 & 16.13 $\pm$ 0.35 \\
+\bottomrule
+\end{tabular}}
+\end{table}

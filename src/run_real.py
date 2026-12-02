@@ -29,6 +29,7 @@ def eig_pi(P):
 
 
 def fmt_int(v):
+    """Integer with LaTeX thousands separators."""
     return f"{int(v):,}".replace(",", "{,}")
 
 
@@ -103,6 +104,7 @@ def second_order_table(name, P2, P, labels, k, tag, target):
 
 
 def assumption_rows(name, seqs, seqs_a, seqs_b, k, per_player=None):
+    """Assumption checks A1-A7 on one chain's real data; returns table rows."""
     rows = []
     x2, df = my_markov_test_statistic(seqs, k)
     p = stats.chi2.sf(x2, df)
@@ -132,6 +134,7 @@ def assumption_rows(name, seqs, seqs_a, seqs_b, k, per_player=None):
 
 
 def main():
+    """Run everything on the real data and write the report's tables."""
     d = load_all()
     ver, m = [], Macros("real_numbers.tex")
     apps, top, chains = d["apps"], d["top"], d["chains"]
