@@ -1,58 +1,114 @@
-# Is Form Real? Modeling Cricket Batting Performance with Markov Chains
+# Howzat? Testing Cricket Batting Form with Markov Chains
 
-DS5020 Intro Linear Algebra & Probability, Fall 2026 (Dr. Fatema Nafa)
-Team: Aditya Vishwanath, Adithya Anand, Manavkrishna Manoj
+DS 5020 Linear Algebra and Probability for Data Science, Fall 2026, Dr. Fatema Nafa (Northeastern University)
+**Team 1:** Aditya Vishwanath, Adithya Anand, Manavkrishna Manoj
 
-We model IPL batting as a Markov chain at two scales:
+Commentators say a batter is "in form" after a few good scores, cricket's version of the hot hand. We test
+that claim on every IPL match from 2008 to 2026 by modelling a top-order batter's career as a Markov chain.
 
-* **Chain I, innings level:** states F (0–9 runs), S (10–29), B (30+) and the absorbing state D (not in the team's next match).
-* **Chain II, ball level:** states 0, 1, 2, 3, 4, 6 (runs off a ball) and the absorbing state Out.
+* **Chain I (innings level):** each innings is Fail (0–9 runs), Start (10–29) or Big (30+), and the absorbing
+  state D means the batter is not in his team's next match.
+* **Chain II (ball level):** each ball faced is 0, 1, 2, 3, 4 or 6 runs, and Out is absorbing.
+
+Everything is implemented from scratch with NumPy (counting, matrix powers, Gaussian elimination, the
+fundamental matrix); `numpy.linalg` and `scipy.stats` are used only to check our answers and for p-values.
+
+## Main results
+
+| Question | Answer |
+|---|---|
+| RQ1: Does the last innings change the next one? | No. Pr(Big next) is 0.418, 0.416 and 0.405 after F, S and B (χ² p = 0.25). Compared with each batter's own average, a Big score is followed by slightly *fewer* Big scores (within-batter permutation p = 0.026). |
+| RQ2: Do selectors react to form? | Yes. A batter is dropped after 10.2% of Fails but 2.8% of Big scores (3.7×, z = 10.1), and moved out of the top four twice as often after a Fail. |
+| RQ3: Does the chain predict unseen seasons better than baselines? | Only for selection. Trained on 2008–21 and tested on 2022–26, the chain is no better than the no-form baseline for the next innings, but clearly better for predicting drops. |
+
+The conclusions hold under every setting in the sensitivity analysis (other run thresholds, pool sizes and top-order cutoffs).
 
 ## Repository layout
 
 ```
-src/        all code (imports: numpy, pandas, matplotlib, scipy.stats + standard library)
-  load_data.py         Iteration 2: load the Cricsheet zip, build both chains, describe the data
-  simulate.py          simulated data with known truth: simulate_markov(T, seed) -> (x, P),
-                       simulate_chain(P, T, seed) -> x (as in the handout), simulate_absorbing(n_paths, seed);
-                       run it for the Iteration 2 simulation check
-  methods.py           Iteration 3: from-scratch functions (my_*), one per algorithm step
-  small_example.py     Iteration 3: the tiny worked example, step by step, in exact fractions
-  check_simulation.py  Iteration 3: recover the truth, compare with numpy, error vs T, stress test
-  run_real.py          Iteration 3: real data, library comparison, assumption checks, verification table
-  report_utils.py      report() comparison helper and LaTeX writers
-data/       raw data (not in Git; see data/README.md)
-figures/    figures written by the scripts
-docs/       report PDFs, the Overleaf source (docs/report/) and the Excel plan
+src/
+  config.py            every parameter in one place (thresholds, seeds, splits, sensitivity grid)
+  download_data.py     downloads data/ipl_json.zip from Cricsheet
+  load_data.py         parses the zip into both chains; data description and figures
+  methods.py           from-scratch functions (my_*), one per algorithm step, with the equation above each
+  simulate.py          simulated data with known truth (Iteration 2 simulation check)
+  small_example.py     the hand-worked example, step by step, in exact fractions
+  check_simulation.py  recover the truth, compare with NumPy, error against T, stress test, assumption checks
+  run_real.py          real data, library comparison, assumption checks, verification table
+  analysis.py          final report: RQ1–RQ3, out-of-sample baselines, sensitivity analysis
+  run_all.py           runs everything above in order
+  report_utils.py      the course's report() helper and LaTeX writers
+tests/test_methods.py  unit tests against exact answers and NumPy
+data/                  raw data (not in Git; see data/README.md)
+figures/               every figure in the report, written by the scripts
+docs/                  Iteration 2 and 3 reports, final report PDF, project plan (Excel)
 ```
 
 ## Setup
 
-1. Download `ipl_json.zip` from <https://cricsheet.org/downloads/> (Indian Premier League, JSON) and put it in `data/`.
-   Do not unzip it. The raw file stays out of Git (`.gitignore`).
-2. `pip install -r requirements.txt`
+Python 3.9 or newer.
 
-## How to run (from the repository root)
-
-| Step | Command | What it does |
-|---|---|---|
-| 1 | `python src/load_data.py` | Data description and the two data figures (Iteration 2) |
-| 2 | `python src/simulate.py` | Iteration 2 simulation check (P-hat, pi, n-step, absorption) |
-| 3 | `python src/small_example.py` | Tiny example, every intermediate matrix and row operation printed |
-| 4 | `python src/check_simulation.py` | Handout starter code, simulation test (truth, library, error vs T, stress test), assumption checks A1–A7 |
-| 5 | `python src/run_real.py` | Real data, library comparison, assumption checks A1–A8, verification table |
-
-Every number and table in the report is written by these scripts to `docs/report/generated/`, and every figure
-to `figures/` (copy it to `docs/report/figures/` before compiling). Run them in the order above, because
-`run_real.py` builds the verification table from the outputs of steps 3–5. The random seed is fixed
-(`np.random.default_rng(0)`), so every member gets the same numbers. Steps 1–5 take about 15 seconds in total.
-
-## Overleaf
-
-Zip the folder `docs/report/` (it contains `main.tex`, `generated/` and `figures/`) and upload it to Overleaf
-with *New Project → Upload Project*. In `main.tex`, `\iterthreefalse` builds the Iteration 2 report
-and `\iterthreetrue` builds the report for Iterations 2 and 3.
+```bash
+git clone https://github.com/adiv031198/cricket-form-markov.git
+cd cricket-form-markov
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
 
 ## Data
 
-Cricsheet ball-by-ball data, <https://cricsheet.org>, released under the Open Data Commons Attribution License (ODC-By).
+Cricsheet ball-by-ball records of every Indian Premier League match (<https://cricsheet.org/downloads/>,
+JSON format), released under the Open Data Commons Attribution License (ODC-By). The analysis used the archive
+with 1,243 matches from 2008-04-18 to 2026-05-31. Download it with:
+
+```bash
+python src/download_data.py
+```
+
+`run_all.py` also downloads it if it is missing. The zip is read directly; nothing needs to be unzipped or
+cleaned by hand. A newer Cricsheet download may contain more matches and change the numbers slightly.
+
+## Reproduce every result
+
+```bash
+python src/run_all.py        # about 20 seconds
+python -m pytest tests       # or: python tests/test_methods.py
+```
+
+`run_all.py` writes every table and number used in the report to `docs/report/generated/` and every figure
+to `figures/`. All randomness uses `np.random.default_rng(0)` (`config.SEED`), so every run gives the same
+numbers. Each script also runs on its own, for example `python src/analysis.py`.
+
+## Method in brief
+
+1. Count transitions n_ij within each sequence, never across two (one innings for Chain II; consecutive
+   team matches in one season for Chain I).
+2. Estimate P̂_ij = n_ij / n_i (maximum likelihood with a Lagrange multiplier per row).
+3. n-step probabilities by repeated squaring, P^n.
+4. Steady state from (Pᵀ − I)πᵀ = 0 with one row replaced by Σπ_i = 1, by Gaussian elimination with partial pivoting.
+5. Fundamental matrix N = (I − Q)⁻¹, expected time to absorption t = N1, absorption probabilities B = NR.
+6. Checks: the Markov property (second-order test), time homogeneity, pooling across batters and
+   non-informative censoring, each run first on simulated data where it must pass.
+7. Final analysis: a within-batter permutation test for form, add-one smoothed predictive models compared by
+   log-loss and Brier score on held-out seasons, and a one-factor-at-a-time sensitivity analysis.
+
+## Team and contributions
+
+| Member | Main contributions |
+|---|---|
+| Aditya Vishwanath | Data pipeline (`load_data.py`, `download_data.py`), real-data analysis (`run_real.py`), assumption checks, results and interpretation |
+| Adithya Anand | Derivations (Q1–Q5), hand-worked example (`small_example.py`), simulation design (`simulate.py`), report write-up |
+| Manavkrishna Manoj | From-scratch methods (`methods.py`), verification and stress tests (`check_simulation.py`), final analysis and tests |
+
+## How we work on the repository
+
+Each member works on a branch named after the feature and opens a pull request into `main`, which another
+member reviews before merging, so `main` always runs.
+
+```bash
+git checkout -b feature/short-name
+# ...edit, then
+git add <files> && git commit -m "What changed and why"
+git push -u origin feature/short-name      # then open a pull request on GitHub
+```
