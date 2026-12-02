@@ -18,18 +18,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = ROOT / "data" / "ipl_json.zip"
 
-FAIL_MAX, START_MAX = 9, 29          # F: 0-9, S: 10-29, B: 30+
-TOP_ORDER = 4                        # batting positions 1-4
-MIN_INNINGS = 40                     # batters with at least this many top-order innings
+from config import DATA_PATH, FAIL_MAX, MIN_INNINGS, START_MAX, TOP_ORDER   # all parameters live in config.py
 INNINGS_STATES = ["F", "S", "B", "D"]
 BALL_STATES = ["0", "1", "2", "3", "4", "6", "Out"]
 NOT_DISMISSALS = {"retired hurt", "retired not out"}
 
 
 def load_matches(path=DATA_PATH):
+    """Read every match JSON in the Cricsheet zip. Returns a list of dicts sorted by date."""
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found: run  python src/download_data.py  first")
     with zipfile.ZipFile(path) as z:
         matches = []
         for name in z.namelist():
@@ -42,6 +41,7 @@ def load_matches(path=DATA_PATH):
 
 
 def _deliveries(m):
+    """Yield (innings number, batting team, delivery) for every ball, super overs excluded."""
     for inn_no, inn in enumerate(m["innings"]):
         if inn.get("super_over"):
             continue
@@ -81,11 +81,13 @@ def build_appearances(matches):
     return apps.merge(games[["season", "team", "match_id", "game_no"]], on=["season", "team", "match_id"])
 
 
-def innings_state(r):
-    return 0 if r <= FAIL_MAX else (1 if r <= START_MAX else 2)
+def innings_state(r, fail_max=FAIL_MAX, start_max=START_MAX):
+    """Map runs r (int) to a state: 0 = F (r <= fail_max), 1 = S (r <= start_max), 2 = B."""
+    return 0 if r <= fail_max else (1 if r <= start_max else 2)
 
 
-def innings_level(apps, min_innings=MIN_INNINGS, season_range=None, pool=None):
+def innings_level(apps, min_innings=MIN_INNINGS, season_range=None, pool=None,
+                  fail_max=FAIL_MAX, start_max=START_MAX, top_order=TOP_ORDER):
     """Returns (top, chains, log).
     top:    one row per top-order innings of a pool batter, with its state.
     chains: {player_id: [chain, ...]}; a chain is a list of consecutive linked states and
@@ -96,8 +98,8 @@ def innings_level(apps, min_innings=MIN_INNINGS, season_range=None, pool=None):
       next match, in team but no top-4 innings (did not bat, moved down) -> sequence break
       no next match (season over)   -> censored"""
     a = apps if season_range is None else apps[apps.season.between(*season_range)]
-    top = a[a.batted & (a.position <= TOP_ORDER)].copy()
-    top["state"] = top.runs.apply(innings_state)
+    top = a[a.batted & (a.position <= top_order)].copy()
+    top["state"] = top.runs.apply(lambda r: innings_state(r, fail_max, start_max))
     if pool is None:
         counts = top.player_id.value_counts()
         pool = counts[counts >= min_innings].index
@@ -145,6 +147,7 @@ def drop_events(apps, top):
 
 
 def ball_state(runs):
+    """Map a batter's runs off one ball to a Chain II state: 0, 1, 2, 3, 4 (incl. 5), 6 -> 0..5."""
     return {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 4, 6: 5}.get(runs, 4 if runs < 6 else 5)
 
 
@@ -161,6 +164,7 @@ def ball_level(matches, pool_ids, top_positions):
         season = int(m["info"]["dates"][0][:4])
         current = {}
         def close(name, absorbed):
+            """End the sequence of batter `name`; append Out if he was dismissed."""
             s = current.pop(name, None)
             if s is not None:
                 seqs.append(np.array(s + ([6] if absorbed else []), dtype=int))
@@ -198,6 +202,7 @@ def ball_level(matches, pool_ids, top_positions):
 
 
 def batting_positions(matches):
+    """{(match_id, innings number, player_id): batting position} from the order players reach the crease."""
     idx = {}
     for m in matches:
         reg = m["info"]["registry"]["people"]
@@ -221,6 +226,7 @@ def load_all(path=DATA_PATH):
 
 
 def flatten_chains(chains):
+    """All chains of a {player: [chain, ...]} dict as a flat list of int arrays."""
     return [np.array(c, dtype=int) for pid in chains for c in chains[pid]]
 
 
@@ -228,6 +234,7 @@ def flatten_chains(chains):
 # Iteration 2: describe the data
 # ----------------------------------------------------------------------------
 def describe():
+    """Iteration 2 data description: tables, numbers and the two data figures."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
