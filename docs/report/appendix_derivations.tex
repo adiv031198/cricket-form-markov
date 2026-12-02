@@ -1,0 +1,145 @@
+\section{Derivations}\label{app:derivations}
+
+Each result used in Section~\ref{sec:method} is stated as a proposition and proved; the rule used at each step is shown in blue.
+
+\subsection{Q1. The Markov property and the transition matrix}\label{sec:q1}
+\begin{proposition}\label{prop:q1}
+For a time-homogeneous Markov chain define $P_{ij}=\Pr(X_{t+1}=j\mid X_t=i)$. Then $P$ is row-stochastic.
+\end{proposition}
+\begin{proof}
+The Markov property says the next state depends on the past only through the present:
+$\Pr(X_{t+1}=j\mid X_t=i,X_{t-1},\dots,X_0)=\Pr(X_{t+1}=j\mid X_t=i)$, and time-homogeneity says this number
+is the same for every $t$, so $P_{ij}$ is well defined. Then
+\begin{align*}
+P_{ij}&=\Pr(X_{t+1}=j\mid X_t=i)\ \ge 0 && \why{conditional probability is a probability, axiom of non-negativity}\\
+\sum_j P_{ij}&=\sum_j\Pr(X_{t+1}=j\mid X_t=i) &&\\
+&=\Pr\Big(\textstyle\bigcup_j\{X_{t+1}=j\}\ \Big|\ X_t=i\Big) && \why{additivity: the events $\{X_{t+1}=j\}$ are disjoint}\\
+&=\Pr(\Omega\mid X_t=i)=1 && \why{the events cover every possible next state}
+\end{align*}
+so each row of $P$ is a probability distribution.
+\end{proof}
+
+\subsection{Q2. The estimate $\hat P_{ij}=n_{ij}/n_i$}\label{sec:q2}
+\begin{proposition}\label{prop:q2}
+Given observed sequences from a Markov chain with $n_i>0$ for every $i$, the maximum-likelihood estimate is
+$\hat P_{ij}=n_{ij}/n_i$, and each row of $\hat P$ sums to 1.
+\end{proposition}
+\begin{proof}
+For one sequence $x_{0:T}=(x_0,\dots,x_T)$:
+\begin{align*}
+\Pr(X_{0:T}=x_{0:T})&=\Pr(X_0=x_0)\prod_{t=0}^{T-1}\Pr(X_{t+1}=x_{t+1}\mid X_{0:t}=x_{0:t}) && \why{multiplication (chain) rule}\\
+&=\Pr(X_0=x_0)\prod_{t=0}^{T-1}P_{x_t x_{t+1}} && \why{Markov property, time-homogeneity}\\
+&=\Pr(X_0=x_0)\prod_{i,j}P_{ij}^{\,n_{ij}} && \why{group equal factors; $n_{ij}$ counts them}
+\end{align*}
+For several sequences the probabilities multiply (A7, independence), and the counts add, so the same form
+holds with the total counts. Conditioning on the first state of each sequence, the log-likelihood is
+\[\ell(P)=\sum_{i,j}n_{ij}\log P_{ij}\qquad\whyin{$\log$ of a product is a sum of logs}\]
+to be maximized subject to $\sum_j P_{ij}=1$ for each $i$. The Lagrangian is
+$\mathcal L=\sum_{i,j}n_{ij}\log P_{ij}-\sum_i\lambda_i\big(\sum_jP_{ij}-1\big)$, and
+\begin{align*}
+\frac{\partial\mathcal L}{\partial P_{ij}}=\frac{n_{ij}}{P_{ij}}-\lambda_i=0
+&\ \Longrightarrow\ P_{ij}=\frac{n_{ij}}{\lambda_i} && \why{Lagrange condition, $\tfrac{d}{dp}\log p=1/p$}\\
+\sum_j P_{ij}=1\ \Longrightarrow\ \frac{1}{\lambda_i}\sum_j n_{ij}=1
+&\ \Longrightarrow\ \lambda_i=n_i && \why{substitute into the constraint}\\
+&\ \Longrightarrow\ \hat P_{ij}=\frac{n_{ij}}{n_i}. &&
+\end{align*}
+$\ell$ is a sum of concave functions ($\log$ is concave) and the constraints are linear, so this stationary
+point is the global maximum \whyin{concave function on a convex set}. If $n_{ij}=0$ the term is absent and
+$\hat P_{ij}=0$ maximizes $\ell$ on the boundary. Finally
+$\sum_j\hat P_{ij}=\frac1{n_i}\sum_j n_{ij}=\frac{n_i}{n_i}=1$, so every row of $\hat P$ is a probability
+distribution; this needs $n_i>0$ (A4).
+\end{proof}
+
+\subsection{Q3. Chapman--Kolmogorov: $P^{(n)}=P^n$}\label{sec:q3}
+\begin{proposition}\label{prop:q3}
+For a time-homogeneous Markov chain, $P^{(n)}_{ij}=(P^n)_{ij}$ for all $n\ge1$.
+\end{proposition}
+\begin{proof}
+By induction on $n$. \emph{Base case} $n=1$: $P^{(1)}_{ij}=\Pr(X_{t+1}=j\mid X_t=i)=P_{ij}$
+\whyin{definition}. \emph{Inductive step}: assume $P^{(n)}=P^n$. Then
+\begin{align*}
+P^{(n+1)}_{ij}&=\Pr(X_{t+n+1}=j\mid X_t=i)\\
+&=\sum_{l}\Pr(X_{t+n+1}=j,\ X_{t+n}=l\mid X_t=i) && \why{law of total probability over $X_{t+n}$}\\
+&=\sum_{l}\Pr(X_{t+n+1}=j\mid X_{t+n}=l,\ X_t=i)\,\Pr(X_{t+n}=l\mid X_t=i) && \why{multiplication rule}\\
+&=\sum_{l}P_{lj}\,P^{(n)}_{il} && \why{Markov property, time-homogeneity}\\
+&=\sum_{l}(P^n)_{il}\,P_{lj} && \why{induction hypothesis}\\
+&=(P^nP)_{ij}=(P^{n+1})_{ij} && \why{definition of the matrix product}
+\end{align*}
+\end{proof}
+\begin{remark}
+The same argument gives $P^{(m+n)}=P^{(m)}P^{(n)}$, the Chapman--Kolmogorov equation. Each row of $P^n$ is a
+probability vector, since a product of stochastic matrices is stochastic ($P^n\one=P^{n-1}(P\one)=\one$).
+\end{remark}
+
+\subsection{Q4. The steady state as a linear system}\label{sec:q4}
+\begin{proposition}\label{prop:q4}
+(a) $\pi P=\pi$ is equivalent to $(P^\top-I)\pi^\top=0$, and $P^\top-I$ is singular, so this system alone
+does not determine $\pi$. (b) If $P$ is regular, replacing the last equation by $\one^\top\pi^\top=1$ gives
+a nonsingular matrix $A$, and $A\pi^\top=e_k$ has exactly one solution, the steady state.
+\end{proposition}
+\begin{proof}
+(a) Transposing, $\pi P=\pi\iff P^\top\pi^\top=\pi^\top\iff(P^\top-I)\pi^\top=0$ \whyin{$(XY)^\top=Y^\top X^\top$}.
+Because every row of $P$ sums to 1 (Proposition~\ref{prop:q1}), $P\one=\one$, so $(P-I)\one=0$ with
+$\one\ne0$: $P-I$ is singular, and $\det(P^\top-I)=\det\big((P-I)^\top\big)=\det(P-I)=0$
+\whyin{$\det M^\top=\det M$}. Equivalently, the rows of $P^\top-I$ add to zero,
+$\one^\top(P^\top-I)=\big((P-I)\one\big)^\top=0$, so any one equation is the negative sum of the others and
+is redundant. If $\pi^\top$ solves the system so does $c\,\pi^\top$ for every $c$, so the solution is not
+unique; this is also why $1$ is an eigenvalue of $P$ and hence of $P^\top$ \whyin{$P$ and $P^\top$ have the
+same characteristic polynomial}.
+
+(b) For a regular stochastic matrix the eigenvalue 1 is simple and has a positive eigenvector
+\whyin{Perron--Frobenius theorem}, so $\dim N(P^\top-I)=1$ and $N(P^\top-I)=\{c\,\pi^\top\}$ with $\pi$ a
+probability vector. Let $A$ be $P^\top-I$ with its last row replaced by $\one^\top$, and suppose $Av=0$.
+The first $k-1$ entries of $(P^\top-I)v$ are zero, and its last entry is minus their sum (rows add to zero),
+so $(P^\top-I)v=0$ and $v=c\,\pi^\top$. The last row of $Av=0$ gives
+$0=\one^\top v=c\,\one^\top\pi^\top=c$, so $v=0$. Hence $N(A)=\{0\}$ and $A$ is invertible
+\whyin{invertible iff trivial null space}, so $A\pi^\top=e_k$ has the unique solution $\pi^\top=A^{-1}e_k$,
+which satisfies both $\pi P=\pi$ and $\sum_i\pi_i=1$.
+\end{proof}
+
+\subsection{Q5. Absorbing chains: $N=(I-Q)^{-1}=\sum_kQ^k$, $t=N\one$, $B=NR$}\label{sec:q5}
+\begin{proposition}\label{prop:q5}
+Let $\bar P$ be in canonical form and suppose every row of $Q$ sums to less than 1 (A5). Then
+(a) $\bar P^{\,n}=\begin{bmatrix}Q^n & (I+Q+\dots+Q^{n-1})R\\0&I\end{bmatrix}$;
+(b) $I-Q$ is invertible and $N=(I-Q)^{-1}=\sum_{m\ge0}Q^m$;
+(c) $N_{ij}$ is the expected number of visits to $j$ starting from $i$, and $t=N\one$ gives
+$t_i=\mathbb E[\tau_i]$;
+(d) $B=NR$ gives the absorption probabilities, and with one absorbing state $B=\one$.
+\end{proposition}
+\begin{proof}
+(a) By induction: $n=1$ is the canonical form. If it holds for $n$, block multiplication gives
+\[\bar P^{\,n+1}=\bar P^{\,n}\bar P=\begin{bmatrix}Q^nQ & Q^nR+(I+\dots+Q^{n-1})R\\0&I\end{bmatrix}
+=\begin{bmatrix}Q^{n+1}&(I+\dots+Q^{n})R\\0&I\end{bmatrix}\]
+\whyin{block matrix product}.
+
+(b) Let $q=\max_i\sum_jQ_{ij}<1$, which is $\|Q\|_\infty$ for a non-negative matrix. Then
+$\|Q^m\|_\infty\le\|Q\|_\infty^m=q^m\to0$ \whyin{the induced $\infty$-norm is submultiplicative}, so $Q^m\to0$.
+The partial sums satisfy
+\[(I-Q)(I+Q+\dots+Q^{m-1})=I-Q^m\qquad\whyin{telescoping sum}\]
+The entries of $\sum_m Q^m$ are non-negative and bounded by $\sum_m q^m=1/(1-q)$, so the series converges
+\whyin{comparison with a geometric series}. Letting $m\to\infty$, $(I-Q)\sum_{m\ge0}Q^m=I$, so $I-Q$ is
+invertible with inverse $N=\sum_{m\ge0}Q^m$.
+
+(c) For transient $i,j$, by (a) and Proposition~\ref{prop:q3}, $\Pr(X_m=j\mid X_0=i)=(\bar P^{\,m})_{ij}=(Q^m)_{ij}$. Hence
+\begin{align*}
+\mathbb E\Big[\sum_{m\ge0}\mathbf 1\{X_m=j\}\ \Big|\ X_0=i\Big]&=\sum_{m\ge0}\Pr(X_m=j\mid X_0=i) && \why{linearity of expectation, $\mathbb E[\mathbf 1_E]=\Pr(E)$}\\
+&=\sum_{m\ge0}(Q^m)_{ij}=N_{ij}. && \why{part (b)}
+\end{align*}
+The chain spends one step in a transient state at each of $X_0,\dots,X_{\tau_i-1}$, so $\tau_i$ is the
+total number of visits to transient states, and
+$t_i=\mathbb E[\tau_i]=\sum_j N_{ij}=(N\one)_i$ \whyin{sum of the expected visits over $j$}.
+
+(d) The chain is absorbed in $a$ for the first time at step $m+1$ exactly when $X_m=j$ is transient and
+$X_{m+1}=a$; these events are disjoint over $(m,j)$. So
+\[\Pr(\text{absorbed in }a\mid X_0=i)=\sum_{m\ge0}\sum_j(Q^m)_{ij}R_{ja}=(NR)_{ia}\]
+\whyin{additivity over the disjoint events, multiplication rule, Markov property}.
+With one absorbing state, each row of $[Q\ R]$ sums to 1, so $R=\one-Q\one=(I-Q)\one$ and
+$B=N(I-Q)\one=\one$: absorption is certain.
+\end{proof}
+\begin{remark}
+$t$ also solves the first-step equation $t=\one+Qt$ (one step, then the expected time from where the chain
+moved), which is $(I-Q)t=\one$. In Chain I, $t_i$ is the expected number of innings, counting the current
+one, before the batter is left out. In Chain II, $t_i$ is the expected number of further balls he faces,
+counting the ball he is out on.
+\end{remark}
+

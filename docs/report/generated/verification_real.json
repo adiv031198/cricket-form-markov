@@ -1,0 +1,58 @@
+[
+ [
+  "Real data, Chain I",
+  "$\\pi$",
+  "\\texttt{numpy.linalg.eig}",
+  "max $|\\cdot| = 2.2\\times 10^{-16}$",
+  true
+ ],
+ [
+  "Real data, Chain I",
+  "$\\pi$ linear system",
+  "\\texttt{numpy.linalg.solve}",
+  "max $|\\cdot| = 5.6\\times 10^{-17}$",
+  true
+ ],
+ [
+  "Real data, Chain I",
+  "$\\hat P^5$",
+  "\\texttt{numpy.linalg.matrix\\_power}",
+  "0",
+  true
+ ],
+ [
+  "Real data, Chain I",
+  "$N=(I-Q)^{-1}$",
+  "\\texttt{numpy.linalg.inv}",
+  "max $|\\cdot| = 8.9\\times 10^{-16}$",
+  true
+ ],
+ [
+  "Real data, Chain II",
+  "$\\pi$",
+  "\\texttt{numpy.linalg.eig}",
+  "max $|\\cdot| = 1.7\\times 10^{-16}$",
+  true
+ ],
+ [
+  "Real data, Chain II",
+  "$\\pi$ linear system",
+  "\\texttt{numpy.linalg.solve}",
+  "max $|\\cdot| = 6.2\\times 10^{-17}$",
+  true
+ ],
+ [
+  "Real data, Chain II",
+  "$\\hat P^5$",
+  "\\texttt{numpy.linalg.matrix\\_power}",
+  "0",
+  true
+ ],
+ [
+  "Real data, Chain II",
+  "$N=(I-Q)^{-1}$",
+  "\\texttt{numpy.linalg.inv}",
+  "max $|\\cdot| = 4.4\\times 10^{-15}$",
+  true
+ ]
+]

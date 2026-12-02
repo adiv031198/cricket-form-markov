@@ -21,6 +21,7 @@ LABELS = ["F", "S", "B"]
 
 
 def show(name, M):
+    """Print a matrix of fractions."""
     M = np.atleast_2d(M)
     print(f"{name} =")
     for row in M:
@@ -28,12 +29,14 @@ def show(name, M):
 
 
 def aug_tex(M, k):
+    """LaTeX for an augmented matrix [A | b] with k columns on the left."""
     cols = "c" * k + "|" + "c" * (M.shape[1] - k)
     body = r" \\ ".join(" & ".join(tex_cell(v) for v in r) for r in M)
     return rf"\left[\begin{{array}}{{{cols}}}{body}\end{{array}}\right]"
 
 
 def tex_cell(v):
+    """LaTeX for one exact fraction."""
     v = Fr(v)
     if v.denominator == 1:
         return str(v.numerator)
@@ -41,6 +44,7 @@ def tex_cell(v):
 
 
 def steps_tex(log, k):
+    """LaTeX for the sequence of augmented matrices of an elimination."""
     parts = []
     for i, (msg, M) in enumerate(log):
         label = "" if msg == "start" else rf"\xrightarrow{{{msg}}}"
@@ -53,6 +57,7 @@ def steps_tex(log, k):
 
 
 def main():
+    """Run the worked example step by step and write it for the report."""
     tex, m, ver = [], Macros("small_numbers.tex"), []
     # ------------------------------------------------------------------ Q1
     x = [LABELS.index(c) for c in SEQUENCE]

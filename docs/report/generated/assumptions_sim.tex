@@ -1,0 +1,19 @@
+\begin{table}[H]\centering\small
+\caption{Assumption checks on the simulated data, where every assumption holds by construction. This shows what passing looks like.}
+\label{tab:asssim}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.55\linewidth}c}
+\toprule
+Assumption & Check on the simulated data & Pass? \\
+\midrule
+A1 Markov (first order) & $X^2=5.7$, df $=12$, $p=0.930$ & \checkmark \\
+A2 Time-homogeneous & 1st vs 2nd half: $X^2=1.1$, df $=6$, $p=0.981$ & \checkmark \\
+A3 Regular (irreducible, aperiodic) & $\min_{ij}(\hat P^2)_{ij} = 0.194$ & \checkmark \\
+A4 Enough data in every row & $\min_i n_i = 5{,}611$ & \checkmark \\
+A5 Absorption reachable & $\max_i (Q\mathbf 1)_i = 0.980 < 1$ & \checkmark \\
+A6 Same $P$ for every batter & 20 pseudo-batters: $X^2=101.2$, df $=114$, $p=0.800$ & \checkmark \\
+A7 Non-informative censoring & censoring rate by state $0.040, 0.040, 0.041$: $X^2=0.5$, df $=2$, $p=0.778$ & \checkmark \\
+A8 ``Not selected'' means dropped & not applicable: the simulation has no selection decisions & n/a \\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -98,6 +98,7 @@ def simulate_second_order(T=20_000, stick=0.8, P=P_TRUE, seed=SEED):
 # used to test the derivations numerically before the from-scratch code exists).
 # ----------------------------------------------------------------------------
 def iteration2_check():
+    """Iteration 2 simulation check: estimates from one simulated path against the truth."""
     from report_utils import Macros, tex_num, tex_table, write_tex
 
     x, P = simulate_markov(T=20_000, seed=SEED)

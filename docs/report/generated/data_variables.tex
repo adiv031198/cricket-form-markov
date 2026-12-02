@@ -1,0 +1,22 @@
+\begin{table}[H]\centering\small
+\caption{The appearances table built by \texttt{load\_data.py} (one row per player per team per match).}
+\label{tab:variables}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{llrl}
+\toprule
+Column & Type & Missing & Meaning \\
+\midrule
+\texttt{match\_id} & \texttt{str} & 0 & Cricsheet match identifier \\
+\texttt{date} & \texttt{datetime64[us]} & 0 & match date \\
+\texttt{season} & \texttt{int64} & 0 & IPL season (year of the match date) \\
+\texttt{team} & \texttt{str} & 0 & franchise name \\
+\texttt{player\_id} & \texttt{str} & 0 & Cricsheet registry id (unique per person) \\
+\texttt{player} & \texttt{str} & 0 & player name \\
+\texttt{batted} & \texttt{bool} & 0 & did he bat in this match? \\
+\texttt{position} & \texttt{float64} & 8{,}798 & batting position (order at the crease) \\
+\texttt{runs} & \texttt{float64} & 8{,}798 & runs scored by the batter \\
+\texttt{balls} & \texttt{float64} & 8{,}798 & balls faced (wides excluded) \\
+\texttt{game\_no} & \texttt{int64} & 0 & index of this match within the team's season \\
+\bottomrule
+\end{tabular}}
+\end{table}
