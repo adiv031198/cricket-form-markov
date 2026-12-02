@@ -42,12 +42,14 @@ def tex_num(v, digits=3):
 
 
 def tex_matrix(M, digits=3):
+    """LaTeX bmatrix of a matrix of numbers or fractions."""
     M = np.atleast_2d(np.asarray(M, dtype=object))
     rows = [" & ".join(tex_num(v, digits) for v in r) for r in M]
     return r"\begin{bmatrix}" + r" \\ ".join(rows) + r"\end{bmatrix}"
 
 
 def tex_table(header, rows, align=None, caption=None, label=None):
+    """A LaTeX table that fits the page width."""
     align = align or "l" + "r" * (len(header) - 1)
     out = [r"\begin{table}[H]\centering\small"]
     if caption:
@@ -62,6 +64,7 @@ def tex_table(header, rows, align=None, caption=None, label=None):
 
 
 def write_tex(name, text):
+    """Write a generated LaTeX fragment to docs/report/generated/."""
     (GEN / name).write_text(text + "\n")
 
 
@@ -69,13 +72,16 @@ class Macros:
     """Collect \\newcommand definitions and write them to one file."""
 
     def __init__(self, filename):
+        """Collect \newcommand macros for one generated file."""
         self.filename, self.items = filename, {}
 
     def __setitem__(self, key, value):
+        """Add or replace one macro (letters only in its name)."""
         assert key.isalpha(), key
         self.items[key] = value
 
     def save(self):
+        """Write the macros file."""
         wrap = lambda v: rf"\ensuremath{{{v}}}" if any(t in v for t in ("\\times", "\\tfrac", "bmatrix", "^", "<")) else v
         lines = [rf"\newcommand{{\{k}}}{{{wrap(v)}}}" for k, v in self.items.items()]
         write_tex(self.filename, "\n".join(lines))
@@ -89,6 +95,7 @@ def log_verification(group, rows):
 
 
 def read_verification(groups):
+    """Collect the verification rows logged by the scripts."""
     rows = []
     for g in groups:
         p = GEN / f"verification_{g}.json"
