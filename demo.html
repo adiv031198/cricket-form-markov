@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Howzat Live Demo</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #14181f; --muted: #5b6472; --line: #e2e5ea;
+    --accent: #1d5fd6; --accent-ink: #ffffff; --ok: #138a4a; --warn: #b26a00; --bad: #c0362c;
+    --term: #0f141b; --term-ink: #d8dee9; --term-muted: #7f8a99; --term-ok: #6fdc9a; --term-hi: #ffd479;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 18px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1180px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .bar h1 { font-size: 22px; margin: 0; flex: 1 1 auto; }
+  .bar h1 span { color: var(--muted); font-weight: 500; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 24px 120px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer;
+           background: var(--accent); color: var(--accent-ink); }
+  button.secondary { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  .pill { font-size: 15px; padding: 4px 12px; border-radius: 999px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .pill.ok { color: var(--ok); border-color: currentColor; }
+  .pill.bad { color: var(--bad); border-color: currentColor; }
+  .banner { display: none; margin: 0 0 20px; padding: 14px 18px; border-radius: 10px; background: #fff4e0; color: #6b4000; border: 1px solid #f0cf94; }
+  .intro { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; margin-bottom: 22px; }
+  .intro h2 { margin: 0 0 6px; font-size: 30px; }
+  .intro p { margin: 4px 0; color: var(--muted); }
+  .chains { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .chains div { background: var(--bg); border-radius: 10px; padding: 12px 16px; }
+  .chains b { display: block; }
+  section.step { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; margin-bottom: 22px; scroll-margin-top: 90px; }
+  section.step.current { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29,95,214,.12); }
+  .head { display: flex; align-items: flex-start; gap: 16px; }
+  .num { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+         background: var(--bg); color: var(--muted); font-weight: 700; border: 1px solid var(--line); }
+  .step.done .num { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .step.running .num { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .head .t { flex: 1 1 auto; }
+  .head h3 { margin: 4px 0 2px; font-size: 23px; }
+  .head p { margin: 0; color: var(--muted); }
+  .term { margin-top: 16px; background: var(--term); color: var(--term-ink); border-radius: 10px; padding: 16px 18px;
+          font: 15.5px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow: auto;
+          max-height: 460px; min-height: 64px; }
+  .term:empty::before { content: "Press Run to start."; color: var(--term-muted); }
+  #out-run_all:empty::before { content: "Press Run to start. Results appear here; progress shows in the boxes above."; }
+  #next[hidden] { display: none; }
+  .term .ok { color: var(--term-ok); }
+  .term .hi { color: var(--term-hi); }
+  .term .mut { color: var(--term-muted); }
+  .term .bad { color: #ff8a80; }
+  .stages { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .stage { font-size: 15px; padding: 6px 12px; border-radius: 8px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .stage.on { color: var(--accent); border-color: var(--accent); }
+  .stage.done { color: var(--ok); border-color: var(--ok); }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+  .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  .rq { background: var(--bg); border-radius: 12px; padding: 16px 18px; }
+  .rq .k { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+  .rq .a { font-size: 21px; font-weight: 700; margin: 4px 0 6px; }
+  .rq .d { font-size: 15.5px; color: var(--muted); }
+  .rq table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin-top: 6px; }
+  .rq td { padding: 2px 0; }
+  .rq td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .rq tr.best td { font-weight: 700; color: var(--ok); }
+  .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  figure { margin: 0; background: var(--bg); border-radius: 12px; padding: 10px; }
+  figure img { width: 100%; display: block; border-radius: 6px; background: #fff; cursor: zoom-in; }
+  figcaption { font-size: 15px; color: var(--muted); margin-top: 8px; }
+  #lightbox { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(10,12,16,.88); place-items: center; cursor: zoom-out; padding: 24px; }
+  #lightbox img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 8px; }
+  #next { position: fixed; right: 24px; bottom: 24px; z-index: 6; font-size: 19px; padding: 14px 24px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  .hint { color: var(--muted); font-size: 14px; }
+  @media (max-width: 860px) {
+    .results, .figs, .chains { grid-template-columns: 1fr; }
+    body { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Howzat? <span>Live demo</span></h1>
+    <span id="status" class="pill">Connecting…</span>
+    <button id="runAll" class="secondary">Run all steps</button>
+  </div>
+</header>
+
+<main>
+  <div id="banner" class="banner"></div>
+
+  <div class="intro">
+    <h2>Testing cricket batting form with Markov chains</h2>
+    <p>Every IPL match 2008–2026 (Cricsheet, 1,243 matches). Everything on this page is computed live on this laptop.</p>
+    <div class="chains">
+      <div><b>Chain I · innings level</b>Fail (0–9 runs), Start (10–29) or Big (30+); D = not in the next match (absorbing)</div>
+      <div><b>Chain II · ball level</b>Each ball is 0, 1, 2, 3, 4 or 6 runs; Out is absorbing</div>
+    </div>
+  </div>
+
+  <section class="step" id="step-small">
+    <div class="head">
+      <div class="num">1</div>
+      <div class="t"><h3>The method from scratch</h3>
+        <p>A 15-innings example: counts → P̂ → P̂² → steady state by Gaussian elimination, in exact fractions.</p></div>
+      <button data-run="small">Run</button>
+    </div>
+    <div class="term" id="out-small"></div>
+  </section>
+
+  <section class="step" id="step-tests">
+    <div class="head">
+      <div class="num">2</div>
+      <div class="t"><h3>Checked against exact answers and NumPy</h3>
+        <p>Unit tests of our from-scratch functions (matrix powers, Gaussian elimination, the Markov test).</p></div>
+      <button data-run="tests">Run</button>
+    </div>
+    <div class="term" id="out-tests"></div>
+  </section>
+
+  <section class="step" id="step-run_all">
+    <div class="head">
+      <div class="num">3</div>
+      <div class="t"><h3>The whole project, end to end</h3>
+        <p>Data → simulation checks → real data → research questions. Regenerates every table and figure in the report.</p></div>
+      <button data-run="run_all">Run</button>
+    </div>
+    <div class="stages" id="stages"></div>
+    <div class="term" id="out-run_all"></div>
+    <details><summary>Full log</summary><div class="term" id="log-run_all"></div></details>
+  </section>
+
+  <section class="step" id="step-results">
+    <div class="head">
+      <div class="num">4</div>
+      <div class="t"><h3>Results</h3>
+        <p>Numbers from step 3, with the figures from the report. Click a figure to enlarge it.</p></div>
+      <button data-run="results">Show</button>
+    </div>
+    <div id="results-body" hidden>
+      <div class="results">
+        <div class="rq"><div class="k">RQ1 · DOES FORM EXIST?</div><div class="a">No</div>
+          <div class="d" id="rq1">Run step 3 to fill in the numbers.</div></div>
+        <div class="rq"><div class="k">RQ2 · DO SELECTORS REACT TO FORM?</div><div class="a">Yes</div>
+          <div class="d" id="rq2">Run step 3 to fill in the numbers.</div></div>
+        <div class="rq"><div class="k">RQ3 · DOES THE CHAIN PREDICT BETTER?</div><div class="a">Only for drops</div>
+          <div class="d" id="rq3">Run step 3 to fill in the numbers.</div></div>
+      </div>
+      <div class="figs">
+        <figure><img data-fig="final_rq1.png" alt="RQ1 figure"><figcaption>RQ1: chance of a Big score after F, S and B</figcaption></figure>
+        <figure><img data-fig="final_selection.png" alt="RQ2 figure"><figcaption>RQ2: how often a batter is dropped after each state</figcaption></figure>
+        <figure><img data-fig="final_oos.png" alt="RQ3 figure"><figcaption>RQ3: held-out seasons 2022–26 against baselines</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <p class="hint">Tip: press → or N (or the Next button) to run the next step.</p>
+</main>
+
+<button id="next">Next ▸</button>
+<div id="lightbox"><img alt=""></div>
+
+<script>
+const ORDER = ["small", "tests", "run_all", "results"];
+const STAGES = ["download data", "describe data", "simulation check", "small example", "simulation test", "real data", "final analysis"];
+let busy = false, nextIdx = 0;
+const $ = (s) => document.querySelector(s);
+
+function span(text, cls) {
+  const el = document.createElement("span");
+  el.textContent = text + "\n";
+  if (cls) el.className = cls;
+  return el;
+}
+function append(term, text, cls) {
+  term.appendChild(span(text, cls));
+  term.scrollTop = term.scrollHeight;
+}
+function setState(id, state) {
+  const sec = document.getElementById("step-" + id);
+  sec.classList.remove("running", "done");
+  if (state) sec.classList.add(state);
+}
+function markCurrent(id) {
+  document.querySelectorAll("section.step").forEach((s) => s.classList.remove("current"));
+  const sec = document.getElementById("step-" + id);
+  sec.classList.add("current");
+  sec.scrollIntoView({ block: "start" });
+}
+function lockButtons(on) {
+  busy = on;
+  document.querySelectorAll("button[data-run], #runAll, #next").forEach((b) => (b.disabled = on));
+}
+
+// Make LaTeX row operations readable on screen.
+function tidy(line) {
+  return line.replace(/\\leftrightarrow/g, "↔").replace(/\\leftarrow/g, "←").replace(/\\,/g, " ")
+             .replace(/R_\{(\d+)\}/g, "R$1");
+}
+
+function renderStages() {
+  const box = $("#stages");
+  box.innerHTML = "";
+  STAGES.forEach((name) => {
+    const el = document.createElement("span");
+    el.className = "stage";
+    el.dataset.stage = name;
+    el.textContent = name;
+    box.appendChild(el);
+  });
+}
+
+const parsed = {};
+function handleRunAll(line) {
+  append($("#log-run_all"), line);
+  let m;
+  if ((m = line.match(/^===== (.+) =====$/))) {
+    const el = document.querySelector(`.stage[data-stage="${m[1]}"]`);
+    if (el) el.classList.add("on");
+    return;
+  }
+  if ((m = line.match(/^----- (.+): ([\d.]+) s$/))) {
+    const el = document.querySelector(`.stage[data-stage="${m[1]}"]`);
+    if (el) { el.classList.remove("on"); el.classList.add("done"); el.textContent = `${m[1]} ✓ ${m[2]} s`; }
+    return;
+  }
+  if (/^RQ|^ +form gap/.test(line)) {
+    append($("#out-run_all"), line, "ok");
+    parseResult(line);
+    return;
+  }
+  if ((m = line.match(/^All done in (\d+) s/))) {
+    append($("#out-run_all"), "");
+    append($("#out-run_all"), `All done in ${m[1]} s. Every table and figure in the report regenerated.`, "hi");
+  }
+}
+
+function parseResult(line) {
+  let m;
+  if ((m = line.match(/^RQ1: P\(B\|F,S,B\) = \[([\d.]+), ([\d.]+), ([\d.]+)\].*p = ([\d.]+)/))) {
+    parsed.rq1 = { f: m[1], s: m[2], b: m[3], p: m[4] };
+  } else if ((m = line.match(/permutation p = ([\d.]+)/)) && parsed.rq1) {
+    parsed.rq1.perm = m[1];
+  } else if ((m = line.match(/^RQ2: P\(D\|F,S,B\) = \[([\d.]+), ([\d.]+), ([\d.]+)\], ratio ([\d.]+), z = ([\d.]+)/))) {
+    parsed.rq2 = { f: m[1], b: m[3], ratio: m[4], z: m[5] };
+  } else if ((m = line.match(/^RQ3 task (A|B): (.+)$/))) {
+    const rows = m[2].split(/, (?=[A-Z])/).map((part) => {
+      const i = part.lastIndexOf(":");
+      return { name: part.slice(0, i).trim(), v: parseFloat(part.slice(i + 1)) };
+    }).filter((r) => !isNaN(r.v));
+    parsed["rq3" + m[1]] = rows;
+  }
+  fillResults();
+}
+
+function pct(x) { return (parseFloat(x) * 100).toFixed(1) + "%"; }
+function fillResults() {
+  const r1 = parsed.rq1, r2 = parsed.rq2;
+  if (r1) {
+    $("#rq1").textContent = `Pr(Big next) is ${r1.f}, ${r1.s} and ${r1.b} after F, S and B (χ² p = ${r1.p}).` +
+      (r1.perm ? ` Against each batter's own average, a Big score is followed by slightly fewer Big scores (permutation p = ${r1.perm}).` : "");
+  }
+  if (r2) {
+    $("#rq2").textContent = `Dropped after ${pct(r2.f)} of Fails but ${pct(r2.b)} of Big scores: ${parseFloat(r2.ratio).toFixed(1)}× as often (z = ${r2.z}).`;
+  }
+  if (parsed.rq3A || parsed.rq3B) {
+    const box = $("#rq3");
+    box.textContent = "Log-loss on 2022–26 (lower is better).";
+    [["A", "Next innings"], ["B", "Dropped or not"]].forEach(([k, label]) => {
+      const rows = parsed["rq3" + k];
+      if (!rows) return;
+      const best = Math.min(...rows.map((r) => r.v));
+      const t = document.createElement("table");
+      const cap = t.insertRow(); const c = cap.insertCell(); c.colSpan = 2; c.textContent = label; c.style.fontWeight = "700"; c.style.paddingTop = "6px"; c.style.textAlign = "left";
+      rows.forEach((r) => {
+        const tr = t.insertRow();
+        if (r.v === best) tr.className = "best";
+        tr.insertCell().textContent = r.name;
+        tr.insertCell().textContent = r.v.toFixed(4);
+      });
+      box.appendChild(t);
+    });
+  }
+}
+
+async function runStep(id) {
+  markCurrent(id);
+  if (id === "results") {
+    $("#results-body").hidden = false;
+    document.querySelectorAll("img[data-fig]").forEach((img) => (img.src = "/fig/" + img.dataset.fig + "?t=" + Date.now()));
+    setState(id, "done");
+    return true;
+  }
+  const term = $("#out-" + id);
+  term.textContent = "";
+  if (id === "run_all") { renderStages(); $("#log-run_all").textContent = ""; for (const k in parsed) delete parsed[k]; }
+  setState(id, "running");
+  let code = null;
+  try {
+    const res = await fetch("/run/" + id, { cache: "no-store" });
+    if (!res.ok) { append(term, "Could not run: " + (await res.text()), "bad"); setState(id, null); return false; }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    const handle = (line) => {
+      const ex = line.match(/^__EXIT__ (-?\d+)$/);
+      if (ex) { code = parseInt(ex[1], 10); return; }
+      if (id === "run_all") return handleRunAll(line);
+      if (id === "tests") return append(term, line, /^pass /.test(line) ? "ok" : /tests passed/.test(line) ? "hi" : /fail|error|Traceback/i.test(line) ? "bad" : "");
+      append(term, tidy(line), /^Step \d|^Absorbing|^ +pi =/.test(line) ? "hi" : "");
+    };
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) { handle(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    }
+    if (buf) handle(buf);
+  } catch (e) {
+    append(term, "Lost connection to the demo server. Is the Run Demo window still open?", "bad");
+  }
+  if (code === 0) {
+    if (id === "small") term.scrollTop = 0;   // start the walkthrough from the top of the example
+    setState(id, "done");
+    return true;
+  }
+  if (id === "run_all" && code !== null) { const log = $("#log-run_all"); append(term, `Stopped with an error (exit ${code}); see the full log below.`, "bad"); log.parentElement.open = true; }
+  setState(id, null);
+  return false;
+}
+
+async function go(id) {
+  if (busy) return;
+  lockButtons(true);
+  const ok = await runStep(id);
+  lockButtons(false);
+  nextIdx = Math.min(ORDER.indexOf(id) + 1, ORDER.length);
+  $("#next").hidden = nextIdx >= ORDER.length;
+  return ok;
+}
+
+document.querySelectorAll("button[data-run]").forEach((b) => b.addEventListener("click", () => go(b.dataset.run)));
+$("#next").addEventListener("click", () => { if (nextIdx < ORDER.length) go(ORDER[nextIdx]); });
+$("#runAll").addEventListener("click", async () => { for (const id of ORDER) { if (!(await go(id))) break; } });
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "BUTTON" && (e.key === "Enter" || e.key === " ")) return;
+  if ((e.key === "ArrowRight" || e.key.toLowerCase() === "n") && nextIdx < ORDER.length) { e.preventDefault(); go(ORDER[nextIdx]); }
+  if (e.key === "Escape") $("#lightbox").style.display = "none";
+});
+document.querySelectorAll("img[data-fig]").forEach((img) => img.addEventListener("click", () => {
+  $("#lightbox img").src = img.src; $("#lightbox").style.display = "grid";
+}));
+$("#lightbox").addEventListener("click", () => ($("#lightbox").style.display = "none"));
+
+renderStages();
+fetch("/status", { cache: "no-store" }).then((r) => r.json()).then((s) => {
+  const st = $("#status");
+  st.textContent = "Ready · Python " + s.python; st.className = "pill ok";
+  if (!s.data) { const b = $("#banner"); b.style.display = "block"; b.textContent = "data/ipl_json.zip is missing: step 3 will download it first, which needs internet."; }
+}).catch(() => {
+  const st = $("#status"); st.textContent = "Not connected"; st.className = "pill bad";
+  const b = $("#banner"); b.style.display = "block";
+  b.textContent = "This page needs the demo server. Close it and double-click “Run Demo.command” in the project folder instead.";
+  lockButtons(true);
+});
+</script>
+</body>
+</html>
