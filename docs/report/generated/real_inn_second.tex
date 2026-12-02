@@ -1,0 +1,14 @@
+\begin{table}[H]\centering\small
+\caption{Innings level, Markov check: probability that the next state is B, given the current state only (second column) and given the current and the previous state (other columns).}
+\label{tab:realinnsecond}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+$X_t$ & $\Pr(\cdot\mid X_t)$ & $X_{t-1}=F$ & $X_{t-1}=S$ & $X_{t-1}=B$ \\
+\midrule
+F & 0.418 & 0.411 & 0.392 & 0.450 \\
+S & 0.416 & 0.401 & 0.418 & 0.413 \\
+B & 0.405 & 0.397 & 0.401 & 0.414 \\
+\bottomrule
+\end{tabular}}
+\end{table}

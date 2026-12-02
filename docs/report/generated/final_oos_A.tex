@@ -1,0 +1,15 @@
+\begin{table}[H]\centering\small
+\caption{Out-of-sample prediction{,} task A (next innings F/S/B): trained on 2008--2021 (3{,}994 transitions){,} tested on 2022--2026 (972 transitions). Lower is better; the gain is the mean reduction in log-loss against the independent (no-form) baseline{,} with a 95\% interval.}
+\label{tab:oosA}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Model & Log-loss (nats) & Brier score & Gain over independent \\
+\midrule
+Uniform & 1.0986 & 0.6667 & -0.0144 $\pm$ 0.0093 \\
+Independent (no form) & 1.0842 & 0.6568 & -- \\
+Per-batter (talent) & 1.0771 & 0.6517 & +0.0071 $\pm$ 0.0101 \\
+Markov chain & 1.0843 & 0.6569 & -0.0001 $\pm$ 0.0022 \\
+\bottomrule
+\end{tabular}}
+\end{table}

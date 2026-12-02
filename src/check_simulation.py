@@ -64,6 +64,7 @@ def assumption_checks(x_or_seqs, k, n_full=None, label=""):
 
 
 def main():
+    """Iteration 3 simulation test: truth, library, error against T, stress test, assumption checks."""
     ver, m = [], Macros("sim3_numbers.tex")
     pi_true = my_steady_state(P_TRUE)
 

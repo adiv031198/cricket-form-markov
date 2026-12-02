@@ -1,0 +1,20 @@
+\begin{table}[H]\centering\small
+\caption{Stress test: a chain whose next state depends on the last two states (after two equal states it repeats with probability 0.8). The rows within a block now differ sharply.}
+\label{tab:sim3stress}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+ &  & $\Pr(X_{t+1}=0\mid\cdot)$ & $\Pr(X_{t+1}=1\mid\cdot)$ & $\Pr(X_{t+1}=2\mid\cdot)$ \\
+\midrule
+$X_t=0$ & $X_{t-1}=0$ & 0.802 & 0.099 & 0.098 \\
+ & $X_{t-1}=1$ & 0.609 & 0.313 & 0.078 \\
+ & $X_{t-1}=2$ & 0.608 & 0.299 & 0.093 \\
+$X_t=1$ & $X_{t-1}=0$ & 0.176 & 0.498 & 0.326 \\
+ & $X_{t-1}=1$ & 0.099 & 0.803 & 0.098 \\
+ & $X_{t-1}=2$ & 0.207 & 0.499 & 0.294 \\
+$X_t=2$ & $X_{t-1}=0$ & 0.101 & 0.407 & 0.492 \\
+ & $X_{t-1}=1$ & 0.092 & 0.386 & 0.523 \\
+ & $X_{t-1}=2$ & 0.104 & 0.111 & 0.785 \\
+\bottomrule
+\end{tabular}}
+\end{table}
