@@ -3,10 +3,9 @@ data/*.json
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.venv/
+.DS_Store
 docs/report/*.aux
 docs/report/*.log
 docs/report/*.out
 docs/report/*.toc
-.venv/
-.DS_Store
-docs/report/
