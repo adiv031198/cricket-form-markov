@@ -46,8 +46,8 @@ dropped from the team, and every step (maximum-likelihood estimation, matrix pow
 fundamental matrix) is implemented from scratch and checked against NumPy to $10^{-15}$. We find no evidence of
 form: the chance of a Big score next is \fBigF, \fBigS{} and \fBigB{} after a Fail, a Start and a Big score
 ($\chi^2$ test of equal rows, $p=\fChiP$), and when each batter is compared with himself the gap is slightly
-\emph{negative} (within-batter permutation test, $p=\fPermP$). Selectors, however, act on form: a batter is dropped
-after \fDropF{} of Fails but only \fDropB{} of Big scores, \fDropRatio{} times as often ($z=\fDropZ$). On held-out
+\emph{negative} (within-batter permutation test, $p=\fPermP$). Selectors, however, act on form: the probability of
+being dropped is \fDropF{} after a Fail but only \fDropB{} after a Big score, \fDropRatio{} times as high ($z=\fDropZ$). On held-out
 seasons (2022--2026) the Markov chain predicts the next innings no better than a model that ignores the last one,
 but predicts drops better. Both conclusions hold under every setting in a sensitivity analysis.
 \end{abstract}
@@ -212,6 +212,7 @@ claim that the next innings depends on the last, which is a statement about the 
 statement about the absorbing column $R$.
 
 \subsection{Assumptions}\label{sec:assumptions}
+Table~\ref{tab:assumptions} lists the assumptions of the model, what goes wrong if each one fails, and how we check it.
 \begin{table}[H]\centering\small
 \caption{Assumptions, the consequence if one fails, and how we check it (results in Table~\ref{tab:assreal}).}\label{tab:assumptions}
 \begin{tabular}{>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.4\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}}
@@ -230,7 +231,7 @@ A8 ``Not selected'' means dropped & D also absorbs rest and injury. & Share of o
 \end{tabular}
 \end{table}
 Every check is first run on simulated data, where the assumption holds by construction and the check must pass
-(Appendix~\ref{app:checks}).
+(Table~\ref{tab:asssim} in Appendix~\ref{app:checks}).
 
 \subsection{Algorithm}\label{sec:algorithm}
 Algorithm~\ref{alg:main} is implemented in \texttt{src/methods.py}, one function per numbered step, using only NumPy
