@@ -75,7 +75,7 @@ def main():
                + ", ".join(rf"\texttt{{{SEQUENCE[t]}}}$\to$\texttt{{{SEQUENCE[t + 1]}}}" for t in range(len(x) - 1))
                + r". Counting them (rows: this innings, columns: next innings, order F, S, B):")
     tex.append(rf"\[ n = {tex_matrix(n)}, \qquad (n_F, n_S, n_B) = ({', '.join(str(v) for v in n.sum(axis=1))}). \]")
-    tex.append(r"\paragraph{Step 2: estimate $P$ (Iteration 2, Q2).} Divide each row by its total, "
+    tex.append(r"\paragraph{Step 2: estimate $P$.} Divide each row by its total, "
                r"$\hat P_{ij} = n_{ij}/n_i$:")
     tex.append(rf"\[ \hat P = {tex_matrix(P)}, \qquad \hat P\mathbf 1 = {tex_matrix(rows.reshape(-1, 1))}. \]")
     tex.append(r"Every row sums to 1, so every row is a probability distribution.")
@@ -83,7 +83,7 @@ def main():
     # ------------------------------------------------------------------ Q2
     P2 = my_matrix_power(P, 2)
     show("Step 3: P_hat^2", P2)
-    tex.append(r"\paragraph{Step 3: two-step probabilities (Iteration 2, Q3).} "
+    tex.append(r"\paragraph{Step 3: two-step probabilities.} "
                r"$(\hat P^2)_{ij} = \sum_l \hat P_{il}\hat P_{lj}$:")
     tex.append(rf"\[ \hat P^2 = {tex_matrix(P2)}. \]")
     tex.append(rf"For example, a batter who fails today scores Big two innings later with probability "
@@ -99,7 +99,7 @@ def main():
     for msg, M in log:
         show(f"   after {msg}", M)
     print("   pi =", [str(v) for v in pi])
-    tex.append(r"\paragraph{Step 4: steady state (Iteration 2, Q4).} The system $(\hat P^\top - I)\pi^\top = 0$ "
+    tex.append(r"\paragraph{Step 4: steady state.} The system $(\hat P^\top - I)\pi^\top = 0$ "
                r"has rank 2, so its last equation is replaced by $\pi_F + \pi_S + \pi_B = 1$. "
                r"Gaussian elimination with partial pivoting on the augmented matrix $[A \mid e]$, "
                r"printed after every row operation:")
@@ -147,7 +147,7 @@ def main():
     sim = [my_simulate_absorption_times(P_rows, s, 100_000, rng) for s in range(2)]
     print("   simulated mean steps (100,000 paths):", [round(float(s.mean()), 3) for s in sim])
 
-    tex.append(r"\paragraph{Step 5: a small absorbing chain (Iteration 3, Q3).} Two transient states, "
+    tex.append(r"\paragraph{Step 5: a small absorbing chain.} Two transient states, "
                r"L (low score) and H (high score), and the absorbing state D (dropped). In canonical form")
     P_can = np.vstack([np.hstack([Q, R]), np.array([[Fr(0), Fr(0), Fr(1)]], dtype=object)])
     tex.append(rf"\[ P = {tex_matrix(P_can)}, \quad Q = {tex_matrix(Q)}, \quad R = {tex_matrix(R)}, "

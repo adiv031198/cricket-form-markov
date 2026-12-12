@@ -189,7 +189,7 @@ the five questions assigned to our team, including order selection by AIC/BIC an
 \label{sec:data}
 
 \subsection{Source and Description}
-Cricsheet \citep{cricsheet} publishes ball-by-ball records of cricket matches as one JSON file per match, under the
+Cricsheet \citeyearpar{cricsheet} publishes ball-by-ball records of cricket matches as one JSON file per match, under the
 Open Data Commons Attribution License (ODC-By). We use the IPL archive (\texttt{ipl\_json.zip}) of \nMatches{}
 matches over \nSeasons{} seasons, \firstDate{} to \lastDate{}. \texttt{src/download\_data.py} downloads it and
 \texttt{src/load\_data.py} reads the zip directly, with no manual cleaning.
@@ -498,8 +498,8 @@ F, S and B.
 score next is \fBigF, \fBigS{} and \fBigB{} after F, S and B, with overlapping 95\% intervals of about $\pm0.02$. The
 chi-squared test of equal rows gives $X^2=\fChi$, df $=\fChiDf$, $p=\fChiP$. Pooling could hide or create form (A6),
 because better batters score more Big innings \emph{and} more Big-after-Big; the within-batter permutation test removes
-this. Under \fNPerm{} shuffles the form gap has mean \fNullMean{} (95\% range \fNullLo{} to \fNullHi), the gap that
-talent differences alone produce. The observed gap is \fGap, below that baseline (two-sided $p=\fPermP$,
+this. Under \fNPerm{} shuffles the form gap has mean $\fNullMean$ (95\% range $\fNullLo$ to $\fNullHi$), the gap that
+talent differences alone produce. The observed gap is $\fGap$, below that baseline (two-sided $p=\fPermP$,
 \cref{fig:perm}). For the ten batters with the most innings, all \fBattersCrossZero{} intervals include zero
 (\cref{fig:batters}).
 
@@ -571,7 +571,7 @@ cluster, and scoring rates have risen over the seasons. Its estimates are averag
 \label{sec:interpretation}
 \begin{description}[leftmargin=1.5em]
   \item[RQ1 (form).] \textbf{No.} The next innings is Big with probability \fBigF, \fBigS{} and \fBigB{} after F, S
-  and B ($p=\fChiP$); against each batter's own career the gap is \fGap{} instead of the \fNullMean{} that talent alone
+  and B ($p=\fChiP$); against each batter's own career the gap is $\fGap$ instead of the $\fNullMean$ that talent alone
   produces ($p=\fPermP$). If anything, a Big score is followed by slightly fewer Big scores than the batter's own
   average predicts.
   \item[RQ2 (selection).] \textbf{Yes.} A batter is dropped after \fDropF{} of Fails but \fDropB{} of Big scores,
@@ -586,7 +586,7 @@ cluster, and scoring rates have risen over the seasons. Its estimates are averag
 \label{sec:limitations}
 \textbf{Sensitivity.} We change one setting at a time: the run thresholds, the pool's minimum innings and the
 top-order cutoff (\cref{tab:sensitivity}, \cref{fig:sens}). In all \fSensN{} settings the form gap is below its
-no-form baseline (by \fSensExcessMax{} to \fSensExcessMin), so no setting shows form, and the drop ratio stays between
+no-form baseline (by $\fSensExcessMax$ to $\fSensExcessMin$), so no setting shows form, and the drop ratio stays between
 \fSensRatioMin{} and \fSensRatioMax. Both answers are robust to the choices we made. (The main setting's permutation
 $p$-value differs from RQ1 because the sensitivity runs use 300 shuffles and different random draws.) The effect of the
 smoothing constants is in \cref{sec:q2}.
@@ -635,8 +635,8 @@ $\{0,1,2,3,4,6\}$, where 0 is a dot ball and the rare five-run balls are counted
 Form is a claim about one innings affecting the next, so we test it in Chain~I. To see how much the conclusion
 depends on that state space, we re-ran the full analysis with four different run thresholds (F/S/B cut at 4/24, 9/29,
 14/34 and 19/49 runs), three pool sizes and three top-order cutoffs (\cref{tab:sensitivity}, \cref{fig:sens}). In all
-\fSensN{} settings the form gap lies below the within-batter no-form baseline (by \fSensExcessMax{} to
-\fSensExcessMin), so no state space shows positive form, and the selection effect stays between \fSensRatioMin{} and
+\fSensN{} settings the form gap lies below the within-batter no-form baseline (by $\fSensExcessMax$ to
+$\fSensExcessMin$), so no state space shows positive form, and the selection effect stays between \fSensRatioMin{} and
 \fSensRatioMax{} times. The ball-level state space gives the same picture for a different question: the chance of a
 dismissal on the next ball is \ballOutMin--\ballOutMax{} whatever the last ball was (\cref{tab:realballsum}). What
 \emph{does} depend on the state space is the Markov property: it holds for innings but not for balls (\cref{sec:q4}),
@@ -665,8 +665,8 @@ training would get probability 0 and infinite log-loss, so the predictive models
 $\hat P_{ij}=(n_{ij}+\alpha)/(n_i+k\alpha)$ with $\alpha=1$.
 
 \emph{Effect on the results.} \Cref{tab:qsmooth} repeats the out-of-sample comparison for other values. Changing
-$\alpha$ from 0 (the plain MLE) to 5 changes the Markov chain's held-out log-loss by at most \qAlphaRangeA{} in task A
-and \qAlphaRangeB{} in task B, because no training cell is empty. The per-batter prior matters more: without it the
+$\alpha$ from 0 (the plain MLE) to 5 changes the Markov chain's held-out log-loss by less than 0.0001 in task A
+and by \qAlphaRangeB{} in task B, because no training cell is empty. The per-batter prior matters more: without it the
 task-A log-loss rises from \qPriorTwentyA{} to \qPriorZeroA, and in task B it becomes $\qPriorZeroB$, because a batter
 never dropped in training is given zero probability of being dropped. None of these choices changes the answers to
 RQ1--RQ3.
@@ -689,7 +689,7 @@ effect sizes?}
   \item \emph{Within-batter permutation test against the career baseline.} This is the test that matches the
   question: it asks whether the last innings moves a batter away from \emph{his own} career distribution. Shuffling
   each batter's next states among his own transitions keeps his career baseline and removes any order. The observed
-  gap $\Pr(B\mid B)-\Pr(B\mid F)=\fGap$ against a baseline of \fNullMean{} gives an effect of $\qExcess$, i.e.\ about
+  gap $\Pr(B\mid B)-\Pr(B\mid F)=\fGap$ against a baseline of $\fNullMean$ gives an effect of $\qExcess$, i.e.\ about
   3.5 percentage points \emph{fewer} Big scores after a Big score than the career baseline predicts, with two-sided
   $p=\fPermP$ (\cref{fig:perm}). This is weak evidence against form, not for it.
   \item \emph{Per-batter intervals.} For each of the ten batters with the most innings, the 95\% interval of his own
