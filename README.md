@@ -104,8 +104,7 @@ numbers. Each script also runs on its own, for example `python src/analysis.py`.
 
 ## How we work on the repository
 
-Each member works on a branch named after the feature and opens a pull request into `main`, which another
-member reviews before merging, so `main` always runs.
+All code was written jointly by the three team members in in-person working sessions. Commits were pushed from one account (adiv031198) for convenience, so the GitHub history does not reflect individual authorship; see the contributions table in the final report.
 
 ```bash
 git checkout -b feature/short-name
