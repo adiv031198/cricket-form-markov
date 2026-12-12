@@ -1,0 +1,18 @@
+\begin{table}[H]\centering\small
+\caption{Effect of smoothing on held-out log-loss (nats, 2022--2026; lower is better). $\alpha$ is added to every count of the Markov chain, $\hat P_{ij}=(n_{ij}+\alpha)/(n_i+k\alpha)$; the per-batter prior is the number of pseudo-counts that shrink each batter's distribution towards the pooled one. $\alpha=0$ is the unsmoothed MLE.}
+\label{tab:qsmooth}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{rrrrrrl}
+\toprule
+$\alpha$ (add-$\alpha$) & Per-batter prior & Task A: Markov & Task A: per-batter & Task B: Markov & Task B: per-batter &  \\
+\midrule
+0 & 20 & 1.0843 & 1.0771 & 0.2026 & 0.2074 &  \\
+0.5 & 20 & 1.0843 & 1.0771 & 0.2027 & 0.2074 &  \\
+1 & 20 & 1.0843 & 1.0771 & 0.2027 & 0.2074 & (ours) \\
+5 & 20 & 1.0843 & 1.0771 & 0.2032 & 0.2074 &  \\
+1 & 0 & 1.0843 & 1.0813 & 0.2027 & $\infty$ &  \\
+1 & 5 & 1.0843 & 1.0795 & 0.2027 & 0.2101 &  \\
+1 & 50 & 1.0843 & 1.0765 & 0.2027 & 0.2070 &  \\
+\bottomrule
+\end{tabular}}
+\end{table}

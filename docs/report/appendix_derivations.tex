@@ -2,7 +2,7 @@
 
 Each result used in Section~\ref{sec:method} is stated as a proposition and proved; the rule used at each step is shown in blue.
 
-\subsection{Q1. The Markov property and the transition matrix}\label{sec:q1}
+\subsection{D1. The Markov property and the transition matrix}\label{app:d1}
 \begin{proposition}\label{prop:q1}
 For a time-homogeneous Markov chain define $P_{ij}=\Pr(X_{t+1}=j\mid X_t=i)$. Then $P$ is row-stochastic.
 \end{proposition}
@@ -19,7 +19,7 @@ P_{ij}&=\Pr(X_{t+1}=j\mid X_t=i)\ \ge 0 && \why{conditional probability is a pro
 so each row of $P$ is a probability distribution.
 \end{proof}
 
-\subsection{Q2. The estimate $\hat P_{ij}=n_{ij}/n_i$}\label{sec:q2}
+\subsection{D2. The estimate $\hat P_{ij}=n_{ij}/n_i$}\label{app:d2}
 \begin{proposition}\label{prop:q2}
 Given observed sequences from a Markov chain with $n_i>0$ for every $i$, the maximum-likelihood estimate is
 $\hat P_{ij}=n_{ij}/n_i$, and each row of $\hat P$ sums to 1.
@@ -50,7 +50,7 @@ $\sum_j\hat P_{ij}=\frac1{n_i}\sum_j n_{ij}=\frac{n_i}{n_i}=1$, so every row of 
 distribution; this needs $n_i>0$ (A4).
 \end{proof}
 
-\subsection{Q3. Chapman--Kolmogorov: $P^{(n)}=P^n$}\label{sec:q3}
+\subsection{D3. Chapman--Kolmogorov: $P^{(n)}=P^n$}\label{app:d3}
 \begin{proposition}\label{prop:q3}
 For a time-homogeneous Markov chain, $P^{(n)}_{ij}=(P^n)_{ij}$ for all $n\ge1$.
 \end{proposition}
@@ -71,7 +71,7 @@ The same argument gives $P^{(m+n)}=P^{(m)}P^{(n)}$, the Chapman--Kolmogorov equa
 probability vector, since a product of stochastic matrices is stochastic ($P^n\one=P^{n-1}(P\one)=\one$).
 \end{remark}
 
-\subsection{Q4. The steady state as a linear system}\label{sec:q4}
+\subsection{D4. The steady state as a linear system}\label{app:d4}
 \begin{proposition}\label{prop:q4}
 (a) $\pi P=\pi$ is equivalent to $(P^\top-I)\pi^\top=0$, and $P^\top-I$ is singular, so this system alone
 does not determine $\pi$. (b) If $P$ is regular, replacing the last equation by $\one^\top\pi^\top=1$ gives
@@ -97,7 +97,7 @@ $0=\one^\top v=c\,\one^\top\pi^\top=c$, so $v=0$. Hence $N(A)=\{0\}$ and $A$ is 
 which satisfies both $\pi P=\pi$ and $\sum_i\pi_i=1$.
 \end{proof}
 
-\subsection{Q5. Absorbing chains: $N=(I-Q)^{-1}=\sum_kQ^k$, $t=N\one$, $B=NR$}\label{sec:q5}
+\subsection{D5. Absorbing chains: $N=(I-Q)^{-1}=\sum_kQ^k$, $t=N\one$, $B=NR$}\label{app:d5}
 \begin{proposition}\label{prop:q5}
 Let $\bar P$ be in canonical form and suppose every row of $Q$ sums to less than 1 (A5). Then
 (a) $\bar P^{\,n}=\begin{bmatrix}Q^n & (I+Q+\dots+Q^{n-1})R\\0&I\end{bmatrix}$;

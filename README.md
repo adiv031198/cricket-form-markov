@@ -36,6 +36,7 @@ src/
   check_simulation.py  recover the truth, compare with NumPy, error against T, stress test, assumption checks
   run_real.py          real data, library comparison, assumption checks, verification table
   analysis.py          final report: RQ1–RQ3, out-of-sample baselines, sensitivity analysis
+  report_questions.py  numbers for the assigned report questions (smoothing, effect sizes, AIC/BIC)
   run_all.py           runs everything above in order
   report_utils.py      the course's report() helper and LaTeX writers
 tests/test_methods.py  unit tests against exact answers and NumPy
@@ -72,7 +73,7 @@ cleaned by hand. A newer Cricsheet download may contain more matches and change 
 ## Reproduce every result
 
 ```bash
-python src/run_all.py        # about 20 seconds
+python src/run_all.py        # about a minute
 python -m pytest tests       # or: python tests/test_methods.py
 ```
 

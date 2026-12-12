@@ -10,6 +10,7 @@ Steps (each script can also be run on its own):
   4. check_simulation.py  simulation test, stress test, assumptions    (Iteration 3)
   5. run_real.py          real data, library checks, verification      (Iteration 3)
   6. analysis.py          research questions, baselines, sensitivity   (final report)
+  7. report_questions.py  numbers for the assigned report questions Q2-Q4 (final report)
 Outputs: docs/report/generated/ (LaTeX tables and numbers) and figures/ (copied to docs/report/figures/).
 """
 import shutil
@@ -19,6 +20,7 @@ import analysis
 import check_simulation
 import download_data
 import load_data
+import report_questions
 import run_real
 import simulate
 import small_example
@@ -26,7 +28,8 @@ from report_utils import FIG, GEN
 
 STEPS = [("download data", download_data.download), ("describe data", load_data.describe),
          ("simulation check", simulate.iteration2_check), ("small example", small_example.main),
-         ("simulation test", check_simulation.main), ("real data", run_real.main), ("final analysis", analysis.main)]
+         ("simulation test", check_simulation.main), ("real data", run_real.main), ("final analysis", analysis.main),
+         ("report questions", report_questions.main)]
 
 if __name__ == "__main__":
     t0 = time.time()

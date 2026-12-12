@@ -1,0 +1,17 @@
+\begin{table}[H]\centering\small
+\caption{Order selection. Each chain is fitted with order 0 (independent draws), order 1 (Markov) and order 2 (two innings or balls of memory) to the same transitions, every triple $h\to i\to j$ of transient states. $\mathrm{AIC}=2p-2\log L$ and $\mathrm{BIC}=p\log n-2\log L$, with $p$ free parameters and $n$ transitions; lower is better.}
+\label{tab:qorder}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrrl}
+\toprule
+Chain & Order & Parameters & Log-likelihood & AIC & BIC & Selected by \\
+\midrule
+Chain I (innings) & 0 & 2 & -5{,}094.3 & 10{,}192.6 & 10{,}205.5 & AIC, BIC \\
+ & 1 & 6 & -5{,}091.5 & 10{,}194.9 & 10{,}233.6 &  \\
+ & 2 & 18 & -5{,}088.5 & 10{,}213.1 & 10{,}329.3 &  \\
+Chain II (balls) & 0 & 5 & -178{,}747.2 & 357{,}504.4 & 357{,}553.3 &  \\
+ & 1 & 30 & -178{,}159.5 & 356{,}379.1 & 356{,}672.4 & BIC \\
+ & 2 & 180 & -177{,}589.1 & 355{,}538.2 & 357{,}298.2 & AIC \\
+\bottomrule
+\end{tabular}}
+\end{table}
